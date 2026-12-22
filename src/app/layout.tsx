@@ -11,6 +11,7 @@ import { I18nProvider } from "@/components/providers/I18nProvider";
 import { AppProvider } from "@/components/providers/AppProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { AUTHOR, AuthorLd } from "@/components/layout/AuthorCredit";
 import { PaletteHost } from "@/components/layout/PaletteHost";
 import { Backdrop } from "@/components/layout/Backdrop";
 
@@ -23,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("meta.title"), template: "%s · SpeedTyper" },
     description: t("meta.description"),
     applicationName: "SpeedTyper",
+    ...AUTHOR,
     alternates: { canonical: "/" },
     openGraph: {
       type: "website",
@@ -85,6 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeScript() }} />
       </head>
       <body>
+        <AuthorLd />
         <Backdrop />
         <a href="#main" className="skip-link">
           {t("nav.skip")}

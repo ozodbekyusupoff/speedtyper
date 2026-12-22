@@ -8,6 +8,7 @@ import { GlobeIcon, PaletteIcon, TerminalIcon } from "@/components/ui/icons";
 import { UI_LANGS, UI_LANG_LABELS, LANG_COOKIE, type UiLang } from "@/lib/i18n";
 import { getTheme } from "@/lib/themes";
 import { writeCookie } from "@/lib/client/api";
+import { AuthorCredit } from "@/components/layout/AuthorCredit";
 
 export function Footer() {
   const { t, lang } = useI18n();
@@ -47,6 +48,7 @@ export function Footer() {
         <PaletteIcon size={14} />
         <span>{settings.useCustomTheme && settings.customTheme ? "custom" : getTheme(settings.theme).name}</span>
       </button>
+      <AuthorCredit />
       <div className="card ml-auto hidden items-start gap-2 px-4 py-2.5 leading-snug sm:flex">
         <span className="text-main" aria-hidden="true">
           ✦
