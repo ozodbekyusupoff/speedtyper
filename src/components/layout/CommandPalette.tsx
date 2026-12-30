@@ -19,7 +19,7 @@ import {
   type Settings,
 } from "@/lib/settings";
 import { THEMES, type ThemeColors } from "@/lib/themes";
-import { LANGUAGES } from "@/lib/typing/words";
+import { hasQuotes, LANGUAGES } from "@/lib/typing/words";
 import { LANG_COOKIE, UI_LANGS, UI_LANG_LABELS, type DictKey } from "@/lib/i18n";
 import { writeCookie } from "@/lib/client/api";
 
@@ -80,10 +80,10 @@ export function CommandPalette() {
     const set = (patch: Partial<Settings>) => () => update(patch);
     const g = (k: DictKey) => t(k).toLowerCase();
 
-    for (const m of MODES) out.push({ id: `mode-${m}`, group: g("table.mode"), label: t(`config.${m}` as DictKey), active: settings.mode === m, run: set({ mode: m }) });
+    for (const m of MODES) if (m !== "quote" || hasQuotes(settings.language)) out.push({ id: `mode-${m}`, group: g("table.mode"), label: t(`config.${m}` as DictKey), active: settings.mode === m, run: set({ mode: m }) });
     for (const n of TIME_OPTIONS) out.push({ id: `time-${n}`, group: g("config.time"), label: String(n), active: settings.mode === "time" && settings.time === n, run: set({ mode: "time", time: n }) });
     for (const n of WORD_OPTIONS) out.push({ id: `words-${n}`, group: g("config.words"), label: String(n), active: settings.mode === "words" && settings.words === n, run: set({ mode: "words", words: n }) });
-    for (const q of QUOTE_LENGTHS) out.push({ id: `quote-${q}`, group: g("config.quote"), label: t(`quote.${q}` as DictKey), active: settings.mode === "quote" && settings.quoteLength === q, run: set({ mode: "quote", quoteLength: q }) });
+    if (hasQuotes(settings.language)) for (const q of QUOTE_LENGTHS) out.push({ id: `quote-${q}`, group: g("config.quote"), label: t(`quote.${q}` as DictKey), active: settings.mode === "quote" && settings.quoteLength === q, run: set({ mode: "quote", quoteLength: q }) });
     out.push({ id: "punct", group: g("config.punctuation"), label: onOff(!settings.punctuation), run: set({ punctuation: !settings.punctuation }) });
     out.push({ id: "numbers", group: g("config.numbers"), label: onOff(!settings.numbers), run: set({ numbers: !settings.numbers }) });
     for (const l of LANGUAGES) out.push({ id: `lang-${l.id}`, group: g("settings.testLanguage"), label: l.label, active: settings.language === l.id, run: set({ language: l.id }) });

@@ -19,7 +19,9 @@ export function Panel({ id, onClose }: { id: PanelId; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
-  }, []);
+    // opening focuses the first theme, which would preview it
+    previewTheme(null);
+  }, [previewTheme]);
   const close = () => ref.current?.close();
   return (
     <dialog
@@ -56,8 +58,8 @@ function Topics({ onPick }: { onPick: () => void }) {
                 className="chip"
                 aria-pressed={settings.language === l.id}
                 onClick={() => {
-                  // topic packs only make sense with generated words
-                  update({ language: l.id, ...(settings.mode === "time" || settings.mode === "words" || (!l.topic && settings.mode === "quote") ? {} : { mode: "time" }) });
+                  // zen and custom text have no topic
+                  update({ language: l.id, ...(settings.mode === "zen" || settings.mode === "custom" ? { mode: "time" } : {}) });
                   onPick();
                 }}
               >

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TypingEngine } from "@/lib/typing/engine";
 import { buildTestWords, makeSpec } from "@/components/test/testSetup";
-import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { DEFAULT_SETTINGS, sanitizeSettings } from "@/lib/settings";
 import { generateWords } from "@/lib/typing/words";
 import { WORDS } from "@/server/texts";
 import { evaluate, type Submission } from "@/server/submission";
@@ -43,12 +43,12 @@ function play(over: Partial<Submission> = {}, gap = 150) {
     language,
     punctuation: false,
     numbers: false,
-    words: e.words.slice(0, e.index + 1),
     log: e.log,
     end: seconds * 1000,
     restarts: 0,
     incompleteTime: 0,
     ...over,
+    words: words.slice(0, e.furthest + 1),
   };
   return { submission, result: e.result() };
 }
@@ -74,6 +74,17 @@ describe("evaluate (server replay)", () => {
     const spec = makeSpec(1, s, [], null);
     expect([spec.punctuation, spec.numbers]).toEqual([false, false]);
     for (let i = 0; i < 20; i++) expect(evaluate(play({ language: s.language, words: buildTestWords(s, WORDS.code_python, null, "")!.words }).submission).ok).toBe(true);
+  });
+
+  it("moves quote mode to time for topics without quotes", () => {
+    expect(sanitizeSettings({ v: DEFAULT_SETTINGS.v, mode: "quote", language: "code_python" }).mode).toBe("time");
+    expect(sanitizeSettings({ v: DEFAULT_SETTINGS.v, mode: "quote", language: "uzbek" }).mode).toBe("quote");
+  });
+
+  it("refuses words the typist never reached", () => {
+    const { submission } = play({ words: buildTestWords({ ...DEFAULT_SETTINGS, mode: "time", language: "english", punctuation: false, numbers: false }, WORDS.english, null, "")!.words });
+    expect(evaluate(submission).ok).toBe(true);
+    expect(evaluate({ ...submission, words: [...submission.words, "problem"] }).ok).toBe(false);
   });
 
   it("does not slow down with the length of the log", () => {

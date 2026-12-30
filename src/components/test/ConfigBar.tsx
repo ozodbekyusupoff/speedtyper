@@ -2,7 +2,7 @@
 
 import { useT } from "@/components/providers/I18nProvider";
 import { MODES, QUOTE_LENGTHS, TIME_OPTIONS, WORD_OPTIONS, type Settings } from "@/lib/settings";
-import { languageInfo, takesExtras } from "@/lib/typing/words";
+import { hasQuotes, takesExtras } from "@/lib/typing/words";
 import type { DictKey } from "@/lib/i18n";
 
 function Item({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -17,8 +17,7 @@ function Item({ active, onClick, children }: { active?: boolean; onClick: () => 
 export function ConfigBar({ settings, update, onCustom }: { settings: Settings; update: (p: Partial<Settings>) => void; onCustom: () => void }) {
   const t = useT();
   const plain = (settings.mode === "time" || settings.mode === "words") && takesExtras(settings.language);
-  // topic packs have no quotes of their own
-  const modes = MODES.filter((m) => m !== "quote" || !languageInfo(settings.language).topic || settings.language === "english_1k");
+  const modes = MODES.filter((m) => m !== "quote" || hasQuotes(settings.language));
   return (
     <div className="cfg-bar">
       <div className="cfg-group">

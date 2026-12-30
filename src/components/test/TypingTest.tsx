@@ -334,7 +334,7 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
         language: spec.language,
         punctuation: spec.punctuation,
         numbers: spec.numbers,
-        words: spec.mode === "zen" ? [] : spec.mode === "time" ? engine.words.slice(0, engine.index + 1) : engine.words,
+        words: spec.mode === "zen" ? [] : spec.mode === "time" ? engine.words.slice(0, engine.furthest + 1) : engine.words,
         log: engine.log,
         end: Math.round(engine.finishedAt - engine.startedAt),
         restarts: restarts.current,
@@ -410,7 +410,7 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
       if (engine.started && !started) {
         setStarted(true);
         startTimer();
-        startToken.current = user ? requestToken(() => testRef.current === cur) : null;
+        startToken.current = user ? requestToken(() => testRef.current === cur || engine.finished) : null;
       }
       if (engine.started) setTyping(true);
       if (kind === "insert") {

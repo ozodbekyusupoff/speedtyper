@@ -36,6 +36,9 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   ...CODE_TOPICS.map((t, i) => ({ id: `code_${t}` as const, label: CODE_NAMES[i], quotes: "english" as const, group: "code" as const, topic: CODE_NAMES[i] })),
 ];
 
+/** Topic packs have no quotes of their own. */
+export const hasQuotes = (lang: LanguageId) => lang === "english_1k" || !languageInfo(lang).topic;
+
 /** Proverbs and code bring their own punctuation; nothing is added to them. */
 export const takesExtras = (lang: LanguageId) => !/proverbs$|^code_/.test(lang);
 

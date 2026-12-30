@@ -76,6 +76,8 @@ function replay(s: Submission): EngineResult | null {
   }
   if (s.mode === "time") tickTo(Number(s.mode2) * 1000);
   else if (s.mode === "zen") e.finish(start + Math.max(last, s.end));
+  // words that were never reached must not pad out a repetitive text
+  if (s.mode === "time" && s.words.length > e.furthest + 1) return null;
   return e.finished ? e.result() : null;
 }
 

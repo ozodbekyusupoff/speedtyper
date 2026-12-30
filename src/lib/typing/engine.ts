@@ -78,6 +78,8 @@ export class TypingEngine {
   private done = emptyCounts();
   current = "";
   index = 0;
+  /** highest word index reached, also after going back */
+  furthest = 0;
   /** lowest word index backspace may return to (hidden lines) */
   minIndex = 0;
 
@@ -219,6 +221,7 @@ export class TypingEngine {
     this.current = "";
     this.currentHadError = false;
     this.index++;
+    this.furthest = Math.max(this.furthest, this.index);
     if (this.mode === "zen") this.words[this.index] = "";
     this.ensureWords();
   }

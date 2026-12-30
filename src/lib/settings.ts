@@ -1,4 +1,4 @@
-import { isLanguage, type LanguageId, type QuoteLength } from "./typing/words";
+import { hasQuotes, isLanguage, type LanguageId, type QuoteLength } from "./typing/words";
 import type { TestMode, Confidence } from "./typing/engine";
 import { getTheme, sanitizeColors, THEMES, DEFAULT_THEME, type ThemeColors } from "./themes";
 
@@ -122,14 +122,16 @@ export function sanitizeSettings(input: unknown): Settings {
     const { theme: _t, customTheme: _c, useCustomTheme: _u, fontFamily: _f, fontSize: _z, liveWpm: _w, liveAcc: _a, ...behaviour } = s;
     s = behaviour;
   }
+  const language = isLanguage(s.language) ? s.language : d.language;
+  const mode = oneOf(s.mode, MODES, d.mode);
   return {
-    mode: oneOf(s.mode, MODES, d.mode),
+    mode: mode === "quote" && !hasQuotes(language) ? "time" : mode,
     time: num(s.time, 1, 3600, d.time),
     words: num(s.words, 1, 1000, d.words),
     quoteLength: oneOf(s.quoteLength, QUOTE_LENGTHS, d.quoteLength),
     punctuation: bool(s.punctuation, d.punctuation),
     numbers: bool(s.numbers, d.numbers),
-    language: isLanguage(s.language) ? s.language : d.language,
+    language,
     theme: THEMES.some((x) => x.id === s.theme) ? (s.theme as string) : d.theme,
     customTheme: sanitizeColors(s.customTheme),
     useCustomTheme: bool(s.useCustomTheme, d.useCustomTheme),
