@@ -35,7 +35,7 @@ export function Panel({ id, onClose }: { id: PanelId; onClose: () => void }) {
         requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-typing-input]")?.focus({ preventScroll: true }));
       }}
     >
-      {id === "topics" ? <Topics onPick={close} /> : id === "themes" ? <Themes /> : <Sounds />}
+      {id === "topics" ? <Topics onPick={close} /> : id === "themes" ? <Themes onLeave={close} /> : <Sounds />}
     </dialog>
   );
 }
@@ -71,7 +71,7 @@ function Topics({ onPick }: { onPick: () => void }) {
   );
 }
 
-function Themes() {
+function Themes({ onLeave }: { onLeave: () => void }) {
   const t = useT();
   const { settings, update, previewTheme } = useApp();
   return (
@@ -106,7 +106,7 @@ function Themes() {
         <button type="button" className="chip" onClick={() => update({ theme: THEMES[Math.floor(Math.random() * THEMES.length)].id, useCustomTheme: false })}>
           {t("theme.random")}
         </button>
-        <Link href="/settings#theme" className="chip">
+        <Link href="/settings#theme" className="chip" onClick={onLeave}>
           {t("settings.customTheme")}
         </Link>
       </div>

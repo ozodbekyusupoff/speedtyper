@@ -36,6 +36,9 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   ...CODE_TOPICS.map((t, i) => ({ id: `code_${t}` as const, label: CODE_NAMES[i], quotes: "english" as const, group: "code" as const, topic: CODE_NAMES[i] })),
 ];
 
+/** Proverbs and code bring their own punctuation; nothing is added to them. */
+export const takesExtras = (lang: LanguageId) => !/proverbs$|^code_/.test(lang);
+
 export const GROUPS = [
   { id: "uzbek", label: "O‘zbekcha" },
   { id: "english", label: "English" },
@@ -95,7 +98,7 @@ const pick = <T,>(arr: readonly T[], rng: Rng): T => arr[Math.floor(rng() * arr.
 
 function capitalize(w: string): string {
   if (!w) return w;
-  return w[0].toLocaleUpperCase() + w.slice(1);
+  return w[0].toUpperCase() + w.slice(1);
 }
 
 export interface GenerateOptions {

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TypingEngine } from "@/lib/typing/engine";
+import { buildTestWords, makeSpec } from "@/components/test/testSetup";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { generateWords } from "@/lib/typing/words";
 import { WORDS } from "@/server/texts";
 import { evaluate, type Submission } from "@/server/submission";
@@ -67,6 +69,21 @@ describe("evaluate (server replay)", () => {
     expect(evaluate(play({ language }).submission).ok).toBe(true);
   });
 
+  it("adds no punctuation to code and proverbs, so they are accepted with the switch on", () => {
+    const s = { ...DEFAULT_SETTINGS, mode: "time" as const, time: 30 as const, language: "code_python" as const, punctuation: true, numbers: true };
+    const spec = makeSpec(1, s, [], null);
+    expect([spec.punctuation, spec.numbers]).toEqual([false, false]);
+    for (let i = 0; i < 20; i++) expect(evaluate(play({ language: s.language, words: buildTestWords(s, WORDS.code_python, null, "")!.words }).submission).ok).toBe(true);
+  });
+
+  it("does not slow down with the length of the log", () => {
+    const n = 39_000;
+    const log = { t: Array.from({ length: n }, (_, i) => i * 90), k: Array.from({ length: n }, (_, i) => (i % 2 ? " " : "a")) };
+    const at = performance.now();
+    evaluate({ mode: "zen", mode2: "zen", language: "english", punctuation: false, numbers: false, words: [], log, end: n * 90, restarts: 0, incompleteTime: 0 });
+    expect(performance.now() - at).toBeLessThan(400);
+  });
+
   it("ignores a speed the client claims", () => {
     const { submission, result } = play();
     const r = evaluate({ ...submission, wpm: 300, acc: 100 });
@@ -75,7 +92,7 @@ describe("evaluate (server replay)", () => {
 
   it("rejects text the site never generates", () => {
     expect(evaluate(play({ words: Array(300).fill("a") }).submission)).toEqual({ ok: false, reason: "unknown_text" });
-    expect(evaluate(play({ words: Array.from({ length: 300 }, (_, i) => (i % 2 ? "a" : "i")) }).submission)).toEqual({ ok: false, reason: "unknown_text" });
+    expect(evaluate(play({ words: Array.from({ length: 300 }, (_, i) => (i % 2 ? "problem" : "government")) }).submission)).toEqual({ ok: false, reason: "unknown_text" });
   });
 
   it("rejects impossible speed and broken logs", () => {

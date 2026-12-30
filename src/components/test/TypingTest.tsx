@@ -39,6 +39,23 @@ interface Test {
   engine: TypingEngine;
 }
 
+interface StartToken {
+  token: string;
+  /** performance.now() when it arrived; it is at least this old on the server */
+  at: number;
+}
+
+/** Ask until the server answers: a lost request must not cost the typist the result. */
+async function requestToken(wanted: () => boolean): Promise<StartToken | null> {
+  for (let i = 0; i < 30 && wanted(); i++) {
+    const res = await api<{ token?: string }>("/api/results/start", { body: {} });
+    if (res.data.token) return { token: res.data.token, at: performance.now() };
+    if (res.status === 401 || res.status === 403) return null;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return null;
+}
+
 interface Live {
   second: number;
   wpm: number;
@@ -164,7 +181,7 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
   const keyboard = useRef<KeyboardHandle>(null);
   const badKeys = useRef(0);
   /** one-time token of the running test (signed-in users) */
-  const startToken = useRef<Promise<string | null> | null>(null);
+  const startToken = useRef<Promise<StartToken | null> | null>(null);
 
   const setTyping = (on: boolean) => {
     if (on) document.body.dataset.typing = "1";
@@ -326,7 +343,10 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
       restarts.current = 0;
       incomplete.current = 0;
       const save = async () => {
-        const token = await startToken.current;
+        const start = await startToken.current;
+        // a token that came late is still too young: the server wants it as old as the test (minus 3 s)
+        if (start) await new Promise((ok) => setTimeout(ok, start.at + (r.duration - 2.8) * 1000 - performance.now()));
+        const token = start?.token;
         return api<{ ok?: boolean; isPb?: boolean; error?: string; xp?: XpAward | null; todayTests?: number }>("/api/results", { body: { ...payload, token } });
       };
       void save().then((res) => {
@@ -390,7 +410,7 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
       if (engine.started && !started) {
         setStarted(true);
         startTimer();
-        startToken.current = user ? api<{ token?: string }>("/api/results/start", { body: {} }).then((res) => res.data.token ?? null) : null;
+        startToken.current = user ? requestToken(() => testRef.current === cur) : null;
       }
       if (engine.started) setTyping(true);
       if (kind === "insert") {

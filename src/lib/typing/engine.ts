@@ -4,6 +4,7 @@ import {
   calcRaw,
   calcWpm,
   countChars,
+  emptyCounts,
   round2,
   spacingStats,
   type CharCounts,
@@ -73,6 +74,8 @@ export class TypingEngine {
 
   words: string[];
   inputs: string[] = [];
+  /** running totals of the committed words, so a count costs the same at any length */
+  private done = emptyCounts();
   current = "";
   index = 0;
   /** lowest word index backspace may return to (hidden lines) */
@@ -194,8 +197,23 @@ export class TypingEngine {
     return false;
   }
 
+  /** Add (or with -1 take back) one committed word. */
+  private tally(target: string, input: string, sign: 1 | -1) {
+    const c = countChars([target, ""], [input, ""], false);
+    for (const k of Object.keys(c) as (keyof CharCounts)[]) this.done[k] += sign * c[k];
+  }
+
+  /** Take the first `n` words as typed correctly (page refresh in a race). */
+  skipTo(n: number) {
+    this.inputs = this.words.slice(0, n);
+    this.done = emptyCounts();
+    for (const w of this.inputs) this.tally(w, w, 1);
+    this.index = this.minIndex = n;
+  }
+
   private commit() {
     const target = this.target;
+    this.tally(target, this.current, 1);
     if (this.mode !== "zen" && (this.current !== target || this.currentHadError)) this.missed.add(target);
     this.inputs.push(this.current);
     this.current = "";
@@ -241,6 +259,7 @@ export class TypingEngine {
     const allowed = this.mode === "zen" || this.freedom || prevInput !== this.words[prev];
     if (!allowed) return false;
     this.logKey(now, word ? "\x7f" : "\b");
+    this.tally(this.words[prev] ?? "", prevInput, -1);
     if (this.mode === "zen") this.words.pop();
     this.index = prev;
     this.inputs.pop();
@@ -254,7 +273,12 @@ export class TypingEngine {
 
   /** Current char counts (live). */
   counts(partial = true): CharCounts {
-    const inputs = this.current.length > 0 || !this.finished ? [...this.inputs, this.current] : this.inputs;
+    if (!this.finished) {
+      const c = countChars([this.mode === "zen" ? this.current : this.target], [this.current], partial);
+      for (const k of Object.keys(c) as (keyof CharCounts)[]) c[k] += this.done[k];
+      return c;
+    }
+    const inputs = this.current.length > 0 ? [...this.inputs, this.current] : this.inputs;
     const targets = this.mode === "zen" ? inputs : this.words;
     return countChars(targets, inputs, partial);
   }

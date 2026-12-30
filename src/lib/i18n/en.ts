@@ -50,7 +50,6 @@ export const en: Dict = {
 
   "test.focus": "Click here or press any key to focus",
   "test.restart": "Restart test",
-  "test.language": "Test language",
   "test.hintRestart": "restart",
   "test.hintPalette": "command palette",
   "test.hintZen": "finish zen mode",
@@ -404,7 +403,6 @@ export const en: Dict = {
   "xp.speedRankNext": "{n} wpm more for {rank}",
   "xp.speedRankTop": "top rank",
   "xp.best60": "60 s best: {n} wpm",
-  "xp.headerTip": "{level} · {tier} · {xp} XP",
   "streak.title": "daily streak",
   "streak.days": "{n} d",
   "streak.daysLong": "{n}-day streak",
@@ -465,8 +463,6 @@ export const en: Dict = {
   "ach.hours_10.name": "Dedication",
   "ach.hours_10.desc": "Type for 10 hours in total",
 
-  "theme.dark": "Dark theme",
-  "theme.light": "Light theme",
   "lb.speed": "speed",
   "lb.xp": "experience",
   "lb.today": "today",

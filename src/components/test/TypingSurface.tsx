@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useReducer } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TypingEngine } from "@/lib/typing/engine";
 import type { Settings } from "@/lib/settings";
 import { playKey } from "@/lib/client/sound";
@@ -243,18 +243,6 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
     }
   };
 
-  // centred lines move when the width or the font changes: measure the caret again
-  const [, remeasure] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    const ro = new ResizeObserver(remeasure);
-    if (wordsRef.current) ro.observe(wordsRef.current);
-    document.fonts.addEventListener("loadingdone", remeasure);
-    return () => {
-      ro.disconnect();
-      document.fonts.removeEventListener("loadingdone", remeasure);
-    };
-  }, []);
-
   // --- layout: hide completed lines, position caret, tape mode ---
   // Runs after every render on purpose (measurements depend on the DOM); the
   // setFirstIndex call converges after one extra render.
@@ -397,8 +385,12 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
   useEffect(() => {
     const ro = new ResizeObserver(() => rerender());
     if (clipRef.current) ro.observe(clipRef.current);
-    void document.fonts?.ready.then(() => rerender());
-    return () => ro.disconnect();
+    document.fonts.addEventListener("loadingdone", rerender);
+    void document.fonts.ready.then(() => rerender());
+    return () => {
+      ro.disconnect();
+      document.fonts.removeEventListener("loadingdone", rerender);
+    };
   }, [rerender]);
 
   const words = engine.words;

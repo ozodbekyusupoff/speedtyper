@@ -410,9 +410,7 @@ export interface LocalProgress {
 function restoreEngine(engine: TypingEngine, words: number, startAtLocal: number | null) {
   const n = Math.max(0, Math.min(words, engine.words.length - 1));
   if (n <= 0) return 0;
-  engine.inputs = engine.words.slice(0, n);
-  engine.index = n;
-  engine.minIndex = n;
+  engine.skipTo(n);
   const now = performance.now();
   const elapsed = startAtLocal !== null ? Math.max(1, Date.now() - startAtLocal) : 1;
   engine.startedAt = now - elapsed;

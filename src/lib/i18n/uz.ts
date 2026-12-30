@@ -49,7 +49,6 @@ export const uz = {
 
   "test.focus": "Fokus uchun shu yerni bosing yoki istalgan tugmani bosing",
   "test.restart": "Testni qayta boshlash",
-  "test.language": "Test tili",
   "test.hintRestart": "qayta boshlash",
   "test.hintPalette": "buyruqlar paneli",
   "test.hintZen": "zen rejimini yakunlash",
@@ -403,7 +402,6 @@ export const uz = {
   "xp.speedRankNext": "{rank} uchun yana {n} wpm",
   "xp.speedRankTop": "eng yuqori daraja",
   "xp.best60": "60 s rekord: {n} wpm",
-  "xp.headerTip": "{level} · {tier} · {xp} XP",
   "streak.title": "kunlik seriya",
   "streak.days": "{n} kun",
   "streak.daysLong": "{n} kunlik seriya",
@@ -464,8 +462,6 @@ export const uz = {
   "ach.hours_10.name": "Sabr",
   "ach.hours_10.desc": "Jami 10 soat yozing",
 
-  "theme.dark": "Qorong‘i mavzu",
-  "theme.light": "Yorug‘ mavzu",
   "lb.speed": "tezlik",
   "lb.xp": "tajriba",
   "lb.today": "bugun",

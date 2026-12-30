@@ -39,6 +39,7 @@ function textOk(s: Submission): boolean {
     return QUOTES[languageInfo(s.language).quotes].some((q) => q.text.split(" ").filter(Boolean).join(" ") === text);
   }
   if (s.mode === "words" && s.words.length !== Number(s.mode2)) return false;
+  if (new Set(s.words).size < Math.min(10, s.words.length / 3)) return false;
   const { set, mean } = tokens(s.language);
   const phrases = WORDS[s.language].some((w) => w.includes(" "));
   let chars = 0;
@@ -52,7 +53,7 @@ function textOk(s: Submission): boolean {
     const core = w.replace(/^["(]/, "").replace(/[.,?!:;")]+$/, "");
     if (w !== "-" && !/^\d{1,4}$/.test(core) && !set.has(core) && !set.has(core[0]?.toLowerCase() + core.slice(1))) return false;
   }
-  return s.words.length < 20 || chars / s.words.length > mean * 0.6;
+  return s.words.length < 20 || chars / s.words.length > mean * 0.4;
 }
 
 function replay(s: Submission): EngineResult | null {

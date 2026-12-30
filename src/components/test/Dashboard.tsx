@@ -65,7 +65,7 @@ export function Widgets({
   return (
     <div className="mt-8 grid gap-4 md:grid-cols-3">
       {/* daily challenge */}
-      <div className="card card-hover flex items-center gap-4 p-5">
+      <div className="card flex items-center gap-4 p-5">
         <span className="tile !h-12 !w-12">
           <TrophyIcon size={24} />
         </span>
@@ -90,7 +90,7 @@ export function Widgets({
       </div>
 
       {/* next reward */}
-      <div className="card card-hover flex items-center gap-4 p-5">
+      <div className="card flex items-center gap-4 p-5">
         <span className="tile !h-12 !w-12">
           <GiftIcon />
         </span>
@@ -119,7 +119,7 @@ export function Widgets({
       </div>
 
       {/* leaders */}
-      <div className="card card-hover flex flex-col p-5">
+      <div className="card flex flex-col p-5">
         <div className="flex items-center gap-3">
           <span className="text-sub">
             <UsersIcon size={20} />

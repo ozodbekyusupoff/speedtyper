@@ -56,10 +56,10 @@ export function fuzzyScore(text: string, query: string): number {
 }
 
 export function CommandPalette() {
-  const { settings, update, previewTheme, paletteOpen, closePalette, paletteQuery, user } = useApp();
+  const { settings, update, previewTheme, paletteOpen, closePalette, user } = useApp();
   const { t, lang } = useI18n();
   const router = useRouter();
-  const [query, setQuery] = useState(paletteQuery);
+  const [query, setQuery] = useState("");
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -68,11 +68,11 @@ export function CommandPalette() {
   useEffect(() => {
     if (paletteOpen) {
       restoreFocus.current = document.activeElement as HTMLElement | null;
-      setQuery(paletteQuery);
+      setQuery("");
       setSel(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [paletteOpen, paletteQuery]);
+  }, [paletteOpen]);
 
   const commands = useMemo<Command[]>(() => {
     const out: Command[] = [];

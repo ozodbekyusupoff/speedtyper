@@ -22,12 +22,6 @@ function Icon({ size = 20, children, ...rest }: P & { children: React.ReactNode 
   );
 }
 
-export const KeyboardIcon = (p: P) => (
-  <Icon {...p}>
-    <rect x="2" y="5" width="20" height="14" rx="2.5" />
-    <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12.5h.01M10 12.5h.01M14 12.5h.01M18 12.5h.01M8 16h8" />
-  </Icon>
-);
 export const FlagIcon = (p: P) => (
   <Icon {...p}>
     <path d="M5 21V4" />
@@ -38,12 +32,6 @@ export const TrophyIcon = (p: P) => (
   <Icon {...p}>
     <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
     <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4" />
-  </Icon>
-);
-export const InfoIcon = (p: P) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="9.5" />
-    <path d="M12 16.5v-5M12 8h.01" />
   </Icon>
 );
 export const GearIcon = (p: P) => (
@@ -100,23 +88,12 @@ export const ImageIcon = (p: P) => (
     <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
   </Icon>
 );
-export const GlobeIcon = (p: P) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="9.5" />
-    <path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z" />
-  </Icon>
-);
 export const PaletteIcon = (p: P) => (
   <Icon {...p}>
     <path d="M12 21.5a9.5 9.5 0 1 1 9.5-9.5c0 2.6-2.1 3.5-4 3.5h-2a2 2 0 0 0-1.4 3.4c.4.4.6.9.6 1.4 0 .7-.6 1.2-1.3 1.2H12Z" />
     <circle cx="7.5" cy="11" r="1" fill="currentColor" />
     <circle cx="10.5" cy="7" r="1" fill="currentColor" />
     <circle cx="15.5" cy="7.5" r="1" fill="currentColor" />
-  </Icon>
-);
-export const TerminalIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="m5 8 4 4-4 4M12 17h7" />
   </Icon>
 );
 export const LockIcon = (p: P) => (
@@ -151,17 +128,6 @@ export const EyeIcon = (p: P) => (
   <Icon {...p}>
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
     <circle cx="12" cy="12" r="3" />
-  </Icon>
-);
-export const SunIcon = (p: P) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-  </Icon>
-);
-export const MoonIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
   </Icon>
 );
 export const CalendarIcon = (p: P) => (

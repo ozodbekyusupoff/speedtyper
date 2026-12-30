@@ -50,7 +50,6 @@ export const ru: Dict = {
 
   "test.focus": "Нажмите здесь или любую клавишу, чтобы начать",
   "test.restart": "Перезапустить тест",
-  "test.language": "Язык теста",
   "test.hintRestart": "перезапуск",
   "test.hintPalette": "палитра команд",
   "test.hintZen": "завершить режим дзен",
@@ -404,7 +403,6 @@ export const ru: Dict = {
   "xp.speedRankNext": "ещё {n} wpm до ранга «{rank}»",
   "xp.speedRankTop": "высший ранг",
   "xp.best60": "рекорд 60 с: {n} wpm",
-  "xp.headerTip": "{level} · {tier} · {xp} XP",
   "streak.title": "серия дней",
   "streak.days": "{n} дн.",
   "streak.daysLong": "серия: {n} дн.",
@@ -465,8 +463,6 @@ export const ru: Dict = {
   "ach.hours_10.name": "Упорство",
   "ach.hours_10.desc": "Наберите в сумме 10 часов",
 
-  "theme.dark": "Тёмная тема",
-  "theme.light": "Светлая тема",
   "lb.speed": "скорость",
   "lb.xp": "опыт",
   "lb.today": "сегодня",
