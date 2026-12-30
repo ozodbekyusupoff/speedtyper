@@ -7,7 +7,7 @@ const quoteCache = new Map<QuoteLanguage, Promise<Quote[]>>();
 const loadedWords = new Map<LanguageId, string[]>();
 const loadedQuotes = new Map<QuoteLanguage, Quote[]>();
 
-const WORD_LOADERS: Record<LanguageId, () => Promise<{ default: Wordlist }>> = {
+const WORD_LOADERS: Partial<Record<LanguageId, () => Promise<{ default: Wordlist }>>> = {
   english: () => import("@/data/words/english.json"),
   english_1k: () => import("@/data/words/english_1k.json"),
   uzbek: () => import("@/data/words/uzbek.json"),
@@ -23,9 +23,10 @@ const QUOTE_LOADERS: Record<QuoteLanguage, () => Promise<{ default: QuoteList }>
 export function loadWords(lang: LanguageId): Promise<string[]> {
   let p = wordCache.get(lang);
   if (!p) {
-    p = WORD_LOADERS[lang]().then((m) => {
-      loadedWords.set(lang, m.default.words);
-      return m.default.words;
+    const load = WORD_LOADERS[lang];
+    p = (load ? load().then((m) => m.default.words) : import("@/data/topics.json").then((m) => (m.default as Partial<Record<LanguageId, string[]>>)[lang] ?? [])).then((words) => {
+      loadedWords.set(lang, words);
+      return words;
     });
     wordCache.set(lang, p);
   }

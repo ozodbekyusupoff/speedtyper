@@ -1,5 +1,6 @@
 "use client";
 
+import type { PanelId } from "@/components/layout/Panels";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   activeColors,
@@ -30,6 +31,9 @@ interface AppCtx {
   replace: (s: Settings) => void;
   previewTheme: (c: ThemeColors | null) => void;
   paletteOpen: boolean;
+  /** which header panel is open (topics, themes, sound) */
+  panel: PanelId | null;
+  setPanel: (p: PanelId | null) => void;
   openPalette: (query?: string) => void;
   closePalette: () => void;
   paletteQuery: string;
@@ -134,6 +138,7 @@ export function AppProvider({
 
   const previewTheme = useCallback((c: ThemeColors | null) => applyToDocument(settingsRef.current, c), []);
 
+  const [panel, setPanel] = useState<PanelId | null>(null);
   const openPalette = useCallback((q = "") => {
     setPaletteQuery(q);
     setPaletteOpen(true);
@@ -144,8 +149,8 @@ export function AppProvider({
   }, []);
 
   const value = useMemo(
-    () => ({ user, progress, setProgress, settings, update, replace, previewTheme, paletteOpen, openPalette, closePalette, paletteQuery }),
-    [user, progress, settings, update, replace, previewTheme, paletteOpen, openPalette, closePalette, paletteQuery],
+    () => ({ user, progress, setProgress, settings, update, replace, previewTheme, panel, setPanel, paletteOpen, openPalette, closePalette, paletteQuery }),
+    [user, progress, settings, update, replace, previewTheme, panel, setPanel, paletteOpen, openPalette, closePalette, paletteQuery],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

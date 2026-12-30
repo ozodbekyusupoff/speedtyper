@@ -3,7 +3,7 @@ import { prisma } from "./db";
 
 export const RESULTS_PER_PAGE = 10;
 
-export async function getProfile(username: string) {
+export async function getProfile(username: string, includeBanned = false) {
   const user = await prisma.user.findUnique({
     where: { usernameLower: username.toLowerCase() },
     select: {
@@ -21,9 +21,10 @@ export async function getProfile(username: string) {
       streakBest: true,
       lastActiveDay: true,
       banned: true,
+      isAdmin: true,
     },
   });
-  if (!user || user.banned) return null;
+  if (!user || (user.banned && !includeBanned)) return null;
   return user;
 }
 
@@ -68,6 +69,7 @@ export function recentResults(userId: string, page: number) {
       charExtra: true,
       charMissed: true,
       isPb: true,
+      flagged: true,
       createdAt: true,
     },
   });

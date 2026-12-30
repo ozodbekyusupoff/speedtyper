@@ -56,6 +56,13 @@ export function normalizeChar(typed: string, expected: string | undefined): stri
 }
 
 const MAX_EXTRA = 20;
+const MAX_LOG = 40_000;
+
+/** Every key that changed the test: `t` = ms since the first key, `k` = the character, "\b" (backspace) or "\x7f" (delete word). */
+export interface KeyLog {
+  t: number[];
+  k: string[];
+}
 
 export class TypingEngine {
   readonly mode: TestMode;
@@ -86,6 +93,8 @@ export class TypingEngine {
   private intervals: number[] = [];
   private currentHadError = false;
   private missed = new Set<string>();
+  /** replayed by the server, which computes the saved result itself */
+  readonly log: KeyLog = { t: [], k: [] };
   /** incremented on every state change, handy for React */
   version = 0;
 
@@ -136,6 +145,17 @@ export class TypingEngine {
     this.lastKeyAt = now;
   }
 
+  private logKey(now: number, k: string) {
+    if (this.log.k.length >= MAX_LOG) return;
+    this.log.t.push(Math.round(now - this.startedAt));
+    this.log.k.push(k);
+  }
+
+  /** time mode: keys pressed after the limit but before the timer fired do not count */
+  private expired(now: number): boolean {
+    return this.mode === "time" && this.timeLimit > 0 && this.started && Math.round(now - this.startedAt) >= this.timeLimit * 1000;
+  }
+
   private ensureWords() {
     if (this.mode === "time" && this.moreWords && this.index > this.words.length - 60) {
       this.words.push(...this.moreWords(100, this.words[this.words.length - 1]));
@@ -144,7 +164,7 @@ export class TypingEngine {
 
   /** Type one character. Returns true when the test just finished. */
   insert(rawCh: string, now: number): boolean {
-    if (this.finished) return false;
+    if (this.finished || this.expired(now)) return false;
     if (rawCh === " ") return this.space(now);
     this.begin(now);
     const target = this.target;
@@ -152,11 +172,13 @@ export class TypingEngine {
       if (this.current.length >= 50) return false;
       this.current += rawCh;
       this.words[this.index] = this.current;
+      this.logKey(now, rawCh);
       this.recordKey(now, true);
       this.version++;
       return false;
     }
     if (this.current.length >= target.length + MAX_EXTRA) return false;
+    this.logKey(now, rawCh);
     const ch = normalizeChar(rawCh, target[this.current.length]);
     const correct = this.current.length < target.length && target[this.current.length] === ch;
     this.current += ch;
@@ -184,9 +206,10 @@ export class TypingEngine {
   }
 
   space(now: number): boolean {
-    if (this.finished) return false;
+    if (this.finished || this.expired(now)) return false;
     if (this.current.length === 0) return false;
     this.begin(now);
+    this.logKey(now, " ");
     const correct = this.mode === "zen" || this.current === this.target;
     this.recordKey(now, correct);
     const isLastWord = this.index === this.words.length - 1;
@@ -201,9 +224,10 @@ export class TypingEngine {
 
   /** Backspace; `word` = ctrl/alt+backspace. Returns true if anything changed. */
   backspace(now: number, word = false): boolean {
-    if (this.finished || !this.started) return false;
+    if (this.finished || !this.started || this.expired(now)) return false;
     if (this.confidence === "max") return false;
     if (this.current.length > 0) {
+      this.logKey(now, word ? "\x7f" : "\b");
       this.current = word ? "" : this.current.slice(0, -1);
       if (this.mode === "zen") this.words[this.index] = this.current;
       this.lastKeyAt = now;
@@ -216,6 +240,7 @@ export class TypingEngine {
     const prevInput = this.inputs[prev];
     const allowed = this.mode === "zen" || this.freedom || prevInput !== this.words[prev];
     if (!allowed) return false;
+    this.logKey(now, word ? "\x7f" : "\b");
     if (this.mode === "zen") this.words.pop();
     this.index = prev;
     this.inputs.pop();

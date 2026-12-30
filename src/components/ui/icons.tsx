@@ -171,13 +171,29 @@ export const CalendarIcon = (p: P) => (
   </Icon>
 );
 
-/** Brand mark: a key cap with a prompt caret. */
+export const SoundIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M11 5 6.5 9H3v6h3.5L11 19V5ZM15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.5 6a8.5 8.5 0 0 1 0 12" />
+  </Icon>
+);
+export const ExpandIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
+  </Icon>
+);
+export const BookIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 6.5C10 5 7 4.5 3 4.5v13.5c4 0 7 .5 9 2 2-1.5 5-2 9-2V4.5c-4 0-7 .5-9 2ZM12 6.5V20" />
+  </Icon>
+);
+
+/** Brand mark: a key cap with a text cursor. */
 export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className={className}>
       <rect x="1.5" y="1.5" width="29" height="29" rx="9.5" fill="var(--main)" />
-      <path d="m9 10.5 6 5.5-6 5.5" fill="none" stroke="var(--bg)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M17.5 22h6" stroke="var(--bg)" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M10 9h5M10 23h5M12.5 9v14" fill="none" stroke="var(--bg)" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M19.5 20h4" stroke="var(--bg)" strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   );
 }

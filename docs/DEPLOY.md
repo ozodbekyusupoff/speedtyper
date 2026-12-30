@@ -63,7 +63,7 @@ websocket connection limits.
 - CSRF: double-submit token (`st_csrf` cookie + `x-csrf-token` header) and
   Origin check on every mutation.
 - Rate limits: login 5 failures / 15 min per IP+account and 30 / 15 min per IP;
-  registration 10 / hour per IP; results 12 / min per user; websocket upgrades
+  registration 60 / hour per IP (a school class shares one address); results 12 / min per user; websocket upgrades
   60 / min per IP.
 - CSP with per-request nonce: scripts from self (+ Cloudflare Insights), connect
   to self / same-host ws(s), no framing.
@@ -80,6 +80,17 @@ cat backup.sql | docker compose exec -T postgres psql -U speedtyper speedtyper
 # ban a cheater (hidden from leaderboards, sessions rejected)
 docker compose exec postgres psql -U speedtyper -c "update users set banned = true where username_lower = 'name';"
 ```
+
+The first admin is made by hand; admins then hide results and block users from
+the leaderboard and profile pages:
+
+```bash
+docker compose exec postgres psql -U speedtyper -c "update users set is_admin = true where username_lower = 'name';"
+```
+
+A result is accepted only with its key log and a one-time token issued when the
+test began: the server replays the keys, computes the speed itself and checks
+that the test really lasted that long (`src/server/submission.ts`, `testToken.ts`).
 
 Flagged results (`results.flagged = true`, reason in `flag_reason`) are saved
 but excluded from leaderboards.

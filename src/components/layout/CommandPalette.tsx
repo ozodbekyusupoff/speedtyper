@@ -90,7 +90,7 @@ export function CommandPalette() {
     for (const th of THEMES)
       out.push({
         id: `theme-${th.id}`,
-        group: "theme",
+        group: g("settings.theme"),
         label: th.name,
         active: !settings.useCustomTheme && settings.theme === th.id,
         preview: th,
@@ -99,8 +99,8 @@ export function CommandPalette() {
       });
     out.push({
       id: "theme-random",
-      group: "theme",
-      label: "random",
+      group: g("settings.theme"),
+      label: t("theme.random"),
       run: () => update({ theme: THEMES[Math.floor(Math.random() * THEMES.length)].id, useCustomTheme: false }),
     });
     if (settings.customTheme) out.push({ id: "custom-theme", group: g("settings.customTheme"), label: onOff(!settings.useCustomTheme), run: set({ useCustomTheme: !settings.useCustomTheme }) });
@@ -118,6 +118,7 @@ export function CommandPalette() {
     for (const q of QUICK_RESTART) out.push({ id: `qr-${q}`, group: g("settings.quickRestart"), label: t(`restart.${q}` as DictKey), active: settings.quickRestart === q, run: set({ quickRestart: q }) });
     for (const s of SOUNDS) out.push({ id: `sound-${s}`, group: g("settings.sound"), label: t(`sound.${s}` as DictKey), active: settings.sound === s, run: set({ sound: s }) });
     out.push({ id: "effects", group: g("settings.effects"), label: onOff(!settings.effects), run: set({ effects: !settings.effects }) });
+    out.push({ id: "keyboard", group: g("settings.keyboard"), label: onOff(!settings.keyboard), run: set({ keyboard: !settings.keyboard }) });
     out.push({ id: "keytips", group: g("settings.keyTips"), label: onOff(!settings.showKeyTips), run: set({ showKeyTips: !settings.showKeyTips }) });
     for (const l of UI_LANGS)
       out.push({
@@ -194,7 +195,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fade-in fixed inset-0 z-50 flex justify-center bg-black/55 px-4 pt-[12vh] backdrop-blur-sm"
+      className="fade-in fixed inset-0 z-50 flex justify-center bg-bg/60 px-4 pt-[12vh] backdrop-blur-sm"
       data-modal-open
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
@@ -204,7 +205,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="command palette"
-        className="flex h-fit max-h-[70vh] w-full max-w-[680px] flex-col overflow-hidden rounded-2xl bg-[var(--surface-solid)] shadow-2xl ring-1 ring-[var(--border-strong)]"
+        className="flex h-fit max-h-[70vh] w-full max-w-[680px] flex-col overflow-hidden rounded-2xl bg-surface"
         onKeyDown={onKey}
       >
         <input
@@ -237,7 +238,7 @@ export function CommandPalette() {
                 aria-selected={i === sel}
                 onMouseMove={() => i !== sel && setSel(i)}
                 onClick={() => choose(c)}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm ${i === sel ? "bg-[var(--main-soft)] text-text shadow-[inset_0_0_0_1px_var(--main-line)]" : "text-text"}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm ${i === sel ? "bg-sub-alt text-text" : "text-text"}`}
               >
                 <span className="w-4 shrink-0 text-center text-main">{c.active ? "✓" : ""}</span>
                 <span className="text-sub">{c.group}</span>

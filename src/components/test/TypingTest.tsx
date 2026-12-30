@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers/AppProvider";
 import { useT } from "@/components/providers/I18nProvider";
-import { GlobeIcon, RestartIcon } from "@/components/ui/icons";
+import { BookIcon, RestartIcon } from "@/components/ui/icons";
 import { ConfigBar } from "./ConfigBar";
 import { TypingSurface } from "./TypingSurface";
 import {
@@ -27,7 +27,8 @@ import { nextStreak, effectiveStreak, testXp, type XpAward } from "@/lib/xp";
 import { dayKey } from "@/lib/format";
 import { AnimatedNumber } from "@/components/xp/AnimatedNumber";
 import { FlameIcon } from "@/components/xp/Badges";
-import { AgainButton, GoalPill, LevelStrip, LiveStats, ProgressRow, Widgets } from "./Dashboard";
+import { Widgets } from "./Dashboard";
+import { Keyboard, type KeyboardHandle } from "./Keyboard";
 import { BOARD_LANGS, BOARD_TIMES } from "@/lib/anticheat";
 
 const ResultView = dynamic(() => import("./ResultView").then((m) => m.ResultView), { ssr: false });
@@ -42,14 +43,11 @@ interface Live {
   second: number;
   wpm: number;
   acc: number;
+  /** completed words */
   typed: number;
-  /** completed words typed correctly */
-  correct: number;
-  /** correct words in a row (up to the last completed word) */
-  combo: number;
 }
 
-const LIVE0: Live = { second: 0, wpm: 0, acc: 100, typed: 0, correct: 0, combo: 0 };
+const LIVE0: Live = { second: 0, wpm: 0, acc: 100, typed: 0 };
 
 const PB_KEY = "st_pbs";
 const CHALLENGE_KEY = "st_challenge";
@@ -131,7 +129,7 @@ function readCustomText(): string {
 }
 
 export function TypingTest({ initial }: { initial: InitialTest | null }) {
-  const { settings, update, user, progress, setProgress } = useApp();
+  const { settings, update, user, progress, setProgress, setPanel } = useApp();
   const t = useT();
   const signature = testSignature(settings);
   const idRef = useRef(1);
@@ -151,7 +149,6 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
   const progressRef = useRef(progress);
   progressRef.current = progress;
   const [live, setLive] = useState<Live>(LIVE0);
-  const [last, setLast] = useState<{ wpm: number; acc: number } | null>(null);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [started, setStarted] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
@@ -164,6 +161,10 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
   const restarts = useRef(0);
   const incomplete = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keyboard = useRef<KeyboardHandle>(null);
+  const badKeys = useRef(0);
+  /** one-time token of the running test (signed-in users) */
+  const startToken = useRef<Promise<string | null> | null>(null);
 
   const setTyping = (on: boolean) => {
     if (on) document.body.dataset.typing = "1";
@@ -222,6 +223,8 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
     setGuestXp(null);
     setStarted(false);
     setLive(LIVE0);
+    keyboard.current?.reset();
+    badKeys.current = 0;
   }, []);
 
   // first test when SSR had none, and a new test whenever test-relevant settings change
@@ -280,7 +283,6 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
       setPhase("result");
 
       if (!failed && !invalid) {
-        setLast({ wpm: r.wpm, acc: r.acc });
         if (!spec.practice) setChallenge(bumpChallenge(r.wpm));
       }
       if (failed || invalid || spec.practice) {
@@ -308,37 +310,26 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
         return;
       }
       setSaveState("saving");
+      // the server replays the keys and computes the speed itself
       const payload = {
         mode: spec.mode,
         mode2: spec.mode2,
         language: spec.language,
         punctuation: spec.punctuation,
         numbers: spec.numbers,
-        wpm: r.wpm,
-        raw: r.raw,
-        acc: r.acc,
-        consistency: r.consistency,
-        chars: {
-          correctWord: r.counts.correctWordChars,
-          correct: r.counts.correctChars,
-          incorrect: r.counts.incorrectChars,
-          extra: r.counts.extraChars,
-          missed: r.counts.missedChars,
-          spaces: r.counts.spaces,
-          correctSpaces: r.counts.correctSpaces,
-        },
-        duration: r.duration,
-        wpmHistory: r.wpmHistory,
-        rawHistory: r.rawHistory,
-        errorHistory: r.errorHistory,
-        keySpacing: r.keySpacing,
-        afkSeconds: r.afkSeconds,
+        words: spec.mode === "zen" ? [] : spec.mode === "time" ? engine.words.slice(0, engine.index + 1) : engine.words,
+        log: engine.log,
+        end: Math.round(engine.finishedAt - engine.startedAt),
         restarts: restarts.current,
         incompleteTime: Math.round(incomplete.current * 100) / 100,
       };
       restarts.current = 0;
       incomplete.current = 0;
-      void api<{ ok?: boolean; isPb?: boolean; error?: string; xp?: XpAward | null; todayTests?: number }>("/api/results", { body: payload }).then((res) => {
+      const save = async () => {
+        const token = await startToken.current;
+        return api<{ ok?: boolean; isPb?: boolean; error?: string; xp?: XpAward | null; todayTests?: number }>("/api/results", { body: { ...payload, token } });
+      };
+      void save().then((res) => {
         if (res.ok) {
           const award = res.data.xp ?? null;
           const prev = progressRef.current;
@@ -392,28 +383,27 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
   }, [finish]);
 
   const onChange = useCallback(
-    (_kind: "insert" | "delete", finished: boolean) => {
+    (kind: "insert" | "delete", finished: boolean) => {
       const cur = testRef.current;
       if (!cur) return;
       const { engine } = cur;
       if (engine.started && !started) {
         setStarted(true);
         startTimer();
+        startToken.current = user ? api<{ token?: string }>("/api/results/start", { body: {} }).then((res) => res.data.token ?? null) : null;
       }
       if (engine.started) setTyping(true);
-      let correct = 0;
-      let combo = 0;
-      if (engine.mode === "zen") correct = combo = engine.index;
-      else
-        for (let i = 0; i < engine.index; i++) {
-          const ok = engine.inputs[i] === engine.words[i];
-          if (ok) correct++;
-          combo = ok ? combo + 1 : 0;
-        }
-      setLive((l) => ({ ...l, acc: engine.liveAcc(), typed: engine.index, correct, combo }));
+      if (kind === "insert") {
+        const ok = engine.incorrectKeys === badKeys.current;
+        badKeys.current = engine.incorrectKeys;
+        const typed = engine.log.k[engine.log.k.length - 1] ?? "";
+        const want = typed === " " ? " " : (engine.words[engine.index]?.[engine.current.length - 1] ?? typed);
+        keyboard.current?.hit(ok ? typed : want, ok);
+      }
+      setLive((l) => (l.typed === engine.index ? l : { ...l, typed: engine.index }));
       if (finished) finish(null);
     },
-    [started, startTimer, finish],
+    [started, startTimer, finish, user],
   );
 
   // keyboard shortcuts on the result screen
@@ -460,31 +450,11 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
     time: settings.mode === "time" && (BOARD_TIMES as readonly string[]).includes(String(settings.time)) ? String(settings.time) : "60",
     lang: (BOARD_LANGS as readonly string[]).includes(settings.language) ? settings.language : "english",
   };
-  const liveXp = started && live.second >= 3 ? testXp({ duration: live.second, wpm: live.wpm, acc: live.acc }) : 0;
-
-  const languageButton = (
-    <button
-      type="button"
-      tabIndex={-1}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        const ids = ["english", "english_1k", "uzbek", "russian"] as const;
-        const i = ids.indexOf(settings.language);
-        update({ language: ids[(i + 1) % ids.length] });
-      }}
-      title={t("test.language")}
-      className="text-btn flex items-center gap-2 rounded-full px-3 py-1 text-sm hover:bg-[var(--hover)]"
-    >
-      <GlobeIcon size={15} />
-      {languageInfo(settings.language).label.toLowerCase()}
-    </button>
-  );
-
   const surface =
     engine && spec ? (
       emptyCustom ? (
-        <div className="grid h-[4.5em] place-items-center text-sub" style={{ fontSize: "var(--font-size)" }}>
-          <span className="font-sans text-base">{t("test.customEmpty")}</span>
+        <div className="grid h-56 place-items-center text-sub">
+          <span>{t("test.customEmpty")}</span>
         </div>
       ) : (
         <TypingSurface
@@ -504,24 +474,32 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
       </div>
     );
 
+  const showResult = phase === "result" && result && spec;
   return (
-    <div className="relative flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col">
       {settings.timerStyle === "bar" && showStats ? (
-        <div className="fixed top-0 left-0 z-40 h-1.5 bg-main transition-[width] duration-1000 ease-linear" style={{ width: `${Math.min(100, (spec?.mode === "time" ? (live.second + 1) / Math.max(1, spec.timeLimit) : progressFrac) * 100)}%` }} />
+        <div className="fixed top-0 left-0 z-40 h-1 bg-main transition-[width] duration-1000 ease-linear" style={{ width: `${Math.min(100, (spec?.mode === "time" ? (live.second + 1) / Math.max(1, spec.timeLimit) : progressFrac) * 100)}%` }} />
       ) : null}
 
-      {dash && phase === "test" ? (
-        <div className="chrome pt-1">
-          <LevelStrip progress={user ? progress : null} signedIn={!!user} streak={streak} streakSafe={streakSafe} />
-        </div>
-      ) : null}
-
-      <div className={`chrome ${dash ? "pt-4" : "pt-2"} ${phase === "result" ? (dash ? "hidden" : "invisible") : ""}`}>
-        <ConfigBar settings={settings} update={update} onCustom={() => setCustomOpen(true)} />
+      {/* takes the place of the header while typing */}
+      <div className={`live-bar ${showStats ? "on" : ""}`} aria-hidden="true">
+        {settings.timerStyle === "text" ? <span className="text-main">{progressText}</span> : null}
+        {settings.liveWpm ? (
+          <span>
+            <AnimatedNumber value={Math.round(live.wpm)} duration={500} animate={settings.effects} />
+            <small>wpm</small>
+          </span>
+        ) : null}
+        {settings.liveAcc ? (
+          <span>
+            {Math.floor(live.acc)}
+            <small>%</small>
+          </span>
+        ) : null}
       </div>
 
-      <div className={`flex flex-1 flex-col ${dash && phase === "test" ? "pt-7 pb-6" : "justify-center py-10"}`}>
-        {phase === "result" && result && spec ? (
+      <div className="stage">
+        {showResult ? (
           <ResultView
             result={result}
             spec={spec}
@@ -535,68 +513,51 @@ export function TypingTest({ initial }: { initial: InitialTest | null }) {
             onRepeat={() => void newTest({ repeat: true })}
             onPractice={() => void newTest({ practice: practiceWords(result.missedWords) })}
           />
-        ) : dash ? (
-          <div className="dash relative mx-auto w-full max-w-[72rem]">
-            <div className="chrome mb-3 flex justify-center">{languageButton}</div>
-            <div className="px-1 sm:px-4">{surface}</div>
-            <div className="mt-9">
-              <LiveStats wpm={live.wpm} acc={live.acc} combo={live.combo} correct={live.correct} xp={liveXp} started={showStats} last={last} effects={settings.effects} />
-              {settings.timerStyle !== "off" && spec ? (
-                <ProgressRow
-                  frac={spec.mode === "time" ? (showStats ? (live.second + 1) / Math.max(1, spec.timeLimit) : 0) : progressFrac}
-                  done={spec.mode === "time" ? live.second : live.typed}
-                  total={spec.mode === "time" ? spec.timeLimit : spec.mode === "zen" ? 0 : spec.words.length}
-                  time={spec.mode === "time"}
-                />
-              ) : null}
-            </div>
-            <div className="chrome">
-              {dailyReady ? <GoalPill today={todayTests} href={user ? `/u/${user.username}` : "/login"} /> : <div className="mt-6 h-11" aria-hidden="true" />}
-              <Widgets progress={user ? progress : null} username={user?.username ?? null} challenge={challenge ?? { target: 40, best: 0 }} board={board} />
-              <AgainButton onClick={() => void newTest()} />
-            </div>
-          </div>
         ) : (
-          <div className="relative mx-auto w-full">
-            <div className="chrome mb-4 flex justify-center">{languageButton}</div>
-            <div className="mb-2 flex h-[calc(var(--font-size)*1.2)] items-end gap-[1.2em] font-typing text-main" style={{ fontSize: "calc(var(--font-size) * 1.05)" }} aria-live="off">
-              <span className={`tabular transition-opacity duration-150 ${showStats && settings.timerStyle === "text" ? "opacity-100" : "opacity-0"}`}>{progressText}</span>
-              {settings.liveWpm ? (
-                <span className={`tabular transition-opacity duration-150 ${showStats ? "opacity-60" : "opacity-0"}`}>
-                  <AnimatedNumber value={Math.round(live.wpm)} duration={600} animate={settings.effects} />
-                </span>
-              ) : null}
-              {settings.liveAcc ? <span className={`tabular transition-opacity duration-150 ${showStats ? "opacity-60" : "opacity-0"}`}>{Math.floor(live.acc)}%</span> : null}
+          <>
+            <div className="chrome">
+              <ConfigBar settings={settings} update={update} onCustom={() => setCustomOpen(true)} />
             </div>
-            {surface}
-            <div className="chrome mt-8 flex justify-center">
-              <button type="button" onClick={() => void newTest()} title={t("test.restart")} aria-label={t("test.restart")} className="text-btn grid h-11 w-14 place-items-center rounded-lg focus-visible:bg-sub-alt focus-visible:text-text">
-                <RestartIcon size={19} />
+            <div className="home-words">{surface}</div>
+            <div className="chrome flex items-center justify-center gap-4">
+              <button type="button" onClick={() => setPanel("topics")} className="text-btn flex items-center gap-2 text-sm">
+                <BookIcon size={16} />
+                {languageInfo(settings.language).label}
+              </button>
+              <button type="button" onClick={() => void newTest()} title={t("test.restart")} aria-label={t("test.restart")} className="text-btn grid h-11 w-11 place-items-center rounded-full">
+                <RestartIcon size={20} />
               </button>
             </div>
-            <DailyLine streak={streak} safe={streakSafe} today={todayTests} ready={dailyReady} />
-          </div>
+          </>
         )}
+        {settings.keyboard ? (
+          <div className="kb-wrap">
+            <Keyboard ref={keyboard} cyrillic={languageInfo(settings.language).group === "russian"} label={t("settings.keyboard")} />
+            {showResult && result.incorrectKeys > 0 ? <p className="mt-3 text-center text-xs text-sub">{t("result.keysNote")}</p> : null}
+          </div>
+        ) : null}
       </div>
 
+      {dash ? (
+        <div className="chrome pb-6">
+          <DailyLine streak={streak} safe={streakSafe} today={todayTests} ready={dailyReady} />
+          <Widgets progress={user ? progress : null} username={user?.username ?? null} challenge={challenge ?? { target: 40, best: 0 }} board={board} />
+        </div>
+      ) : null}
+
       {settings.showKeyTips ? (
-        <div className="chrome flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pb-3 text-xs text-sub">
+        <div className="chrome flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-3 text-xs text-sub [@media(hover:none)]:hidden">
           {settings.quickRestart !== "off" ? (
             <span className="hint">
               <kbd>{settings.quickRestart}</kbd> {t("test.hintRestart")}
             </span>
           ) : null}
           {spec?.mode === "zen" ? (
-            <>
-              <span className="h-4 w-px bg-line" aria-hidden="true" />
-              <span className="hint">
-                <kbd>shift</kbd>+<kbd>enter</kbd> {t("test.hintZen")}
-              </span>
-            </>
+            <span className="hint">
+              <kbd>shift</kbd>+<kbd>enter</kbd> {t("test.hintZen")}
+            </span>
           ) : null}
-          <span className="h-4 w-px bg-line" aria-hidden="true" />
           <span className="hint">
-            {settings.quickRestart !== "esc" ? <kbd>esc</kbd> : null}
             <kbd>ctrl</kbd>+<kbd>k</kbd> {t("test.hintPalette")}
           </span>
         </div>

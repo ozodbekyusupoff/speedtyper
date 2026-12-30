@@ -6,14 +6,13 @@ import { prisma } from "@/server/db";
 import { getProgress } from "@/server/xp";
 import type { UserProgress } from "@/lib/xp";
 import { activeColors, colorSchemeOf, fontVar, SETTINGS_VERSION } from "@/lib/settings";
-import { DEFAULT_THEME, THEMES, themeStyle, COLOR_KEYS, THEME_VARS } from "@/lib/themes";
+import { getTheme, THEMES, themeStyle, COLOR_KEYS, THEME_VARS } from "@/lib/themes";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { AppProvider } from "@/components/providers/AppProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AUTHOR, AuthorLd } from "@/components/layout/AuthorCredit";
 import { PaletteHost } from "@/components/layout/PaletteHost";
-import { Backdrop } from "@/components/layout/Backdrop";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 
@@ -42,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#14110f",
+  themeColor: getTheme(null).bg,
   colorScheme: "dark light",
 };
 
@@ -55,9 +54,9 @@ function themeScript(): string {
     if (th.light) light.push(th.id);
   }
   const vars = COLOR_KEYS.map((k) => THEME_VARS[k]);
-  return `(function(){try{var r=localStorage.getItem("st_settings");if(!r)return;var o=JSON.parse(r),d=document.documentElement,T=${JSON.stringify(
+  return `(function(){try{var r=localStorage.getItem("st_settings");if(!r)return;var o=JSON.parse(r);if(o.v!==${SETTINGS_VERSION})return;var d=document.documentElement,T=${JSON.stringify(
     table,
-  )},V=${JSON.stringify(vars)},K=${JSON.stringify(COLOR_KEYS)},L=${JSON.stringify(light)},c=null,th=o.v!==${SETTINGS_VERSION}&&(!o.theme||o.theme==="graphite"||(o.v===2&&o.theme==="claude"))?"${DEFAULT_THEME}":o.theme;if(o.useCustomTheme&&o.customTheme){c=K.map(function(k){return o.customTheme[k]})}else if(T[th]){c=T[th];d.style.colorScheme=L.indexOf(th)>=0?"light":"dark"}if(c)for(var i=0;i<V.length;i++){if(/^#[0-9a-f]{6}$/i.test(c[i]))d.style.setProperty(V[i],c[i])}if(typeof o.fontFamily==="string"&&/^[a-z_]+$/.test(o.fontFamily))d.style.setProperty("--typing-font","var(--font-"+o.fontFamily.replace(/_/g,"-")+")");if(typeof o.fontSize==="number")d.style.setProperty("--font-size",o.fontSize+"rem")}catch(e){}})();`;
+  )},V=${JSON.stringify(vars)},K=${JSON.stringify(COLOR_KEYS)},L=${JSON.stringify(light)},c=null,th=o.theme;if(o.useCustomTheme&&o.customTheme){c=K.map(function(k){return o.customTheme[k]})}else if(T[th]){c=T[th];d.style.colorScheme=L.indexOf(th)>=0?"light":"dark"}if(c)for(var i=0;i<V.length;i++){if(/^#[0-9a-f]{6}$/i.test(c[i]))d.style.setProperty(V[i],c[i])}if(typeof o.fontFamily==="string"&&/^[a-z_]+$/.test(o.fontFamily))d.style.setProperty("--typing-font","var(--font-"+o.fontFamily.replace(/_/g,"-")+")");if(typeof o.fontSize==="number")d.style.setProperty("--font-size",o.fontSize+"rem")}catch(e){}})();`;
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -88,7 +87,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <AuthorLd />
-        <Backdrop />
         <a href="#main" className="skip-link">
           {t("nav.skip")}
         </a>

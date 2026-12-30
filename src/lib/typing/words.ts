@@ -1,19 +1,47 @@
-export type LanguageId = "english" | "english_1k" | "uzbek" | "russian";
 export type QuoteLanguage = "english" | "uzbek" | "russian";
+export const TOPICS = ["it", "science", "history", "sport", "proverbs"] as const;
+export const CODE_TOPICS = ["javascript", "python", "html"] as const;
+type TopicId = `${QuoteLanguage}_${(typeof TOPICS)[number]}` | `code_${(typeof CODE_TOPICS)[number]}`;
+export type LanguageId = "english" | "english_1k" | "uzbek" | "russian" | TopicId;
 export type QuoteLength = "all" | "short" | "medium" | "long";
 
 export interface LanguageInfo {
   id: LanguageId;
   label: string;
   quotes: QuoteLanguage;
+  /** tab the text pack is listed under */
+  group: QuoteLanguage | "code";
+  /** name inside its group (everyday words have none) */
+  topic?: string;
 }
 
-export const LANGUAGES: readonly LanguageInfo[] = [
-  { id: "english", label: "English", quotes: "english" },
-  { id: "english_1k", label: "English 1k", quotes: "english" },
-  { id: "uzbek", label: "O‘zbekcha", quotes: "uzbek" },
-  { id: "russian", label: "Русский", quotes: "russian" },
+const TOPIC_NAMES: Record<QuoteLanguage, readonly string[]> = {
+  uzbek: ["IT", "Ilm-fan", "Tarix", "Sport", "Maqollar"],
+  english: ["IT", "Science", "History", "Sport", "Proverbs"],
+  russian: ["IT", "Наука", "История", "Спорт", "Пословицы"],
+};
+const CODE_NAMES = ["JavaScript", "Python", "HTML / CSS"];
+
+const pack = (group: QuoteLanguage, label: string): LanguageInfo[] => [
+  { id: group, label, quotes: group, group },
+  ...(group === "english" ? [{ id: "english_1k", label: "English 1k", quotes: group, group, topic: "1k" } as const] : []),
+  ...TOPICS.map((t, i) => ({ id: `${group}_${t}` as const, label: `${label}: ${TOPIC_NAMES[group][i]}`, quotes: group, group, topic: TOPIC_NAMES[group][i] })),
 ];
+
+/** Everything a test can be typed in: everyday words per language, topic packs and code. */
+export const LANGUAGES: readonly LanguageInfo[] = [
+  ...pack("uzbek", "O‘zbekcha"),
+  ...pack("english", "English"),
+  ...pack("russian", "Русский"),
+  ...CODE_TOPICS.map((t, i) => ({ id: `code_${t}` as const, label: CODE_NAMES[i], quotes: "english" as const, group: "code" as const, topic: CODE_NAMES[i] })),
+];
+
+export const GROUPS = [
+  { id: "uzbek", label: "O‘zbekcha" },
+  { id: "english", label: "English" },
+  { id: "russian", label: "Русский" },
+  { id: "code", label: "Kod" },
+] as const;
 
 export const LANGUAGE_IDS = LANGUAGES.map((l) => l.id);
 
@@ -22,7 +50,7 @@ export function isLanguage(v: unknown): v is LanguageId {
 }
 
 export function languageInfo(id: string): LanguageInfo {
-  return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0];
+  return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES.find((l) => l.id === "english")!;
 }
 
 export interface Wordlist {
@@ -85,6 +113,7 @@ export interface GenerateOptions {
 /**
  * Generate `count` random words from a list, optionally with punctuation and
  * numbers sprinkled in (sentence case, commas, periods, quotes, brackets...).
+ * Entries with spaces (proverbs, code lines) are kept whole and never decorated.
  */
 export function generateWords(list: readonly string[], count: number, opts: GenerateOptions = {}): string[] {
   const rng = opts.rng ?? Math.random;
@@ -98,6 +127,12 @@ export function generateWords(list: readonly string[], count: number, opts: Gene
     while ((w === prev || w === prev2) && list.length > 2 && guard++ < 8) w = pick(list, rng);
     prev2 = prev;
     prev = w;
+    if (w.includes(" ")) {
+      const parts = w.split(" ");
+      out.push(...parts.slice(0, count - i));
+      i += parts.length - 1;
+      continue;
+    }
 
     if (opts.numbers && rng() < 0.1) {
       const digits = 1 + Math.floor(rng() * 4);

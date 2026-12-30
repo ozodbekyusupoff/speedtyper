@@ -3,9 +3,9 @@ import type { TestMode, Confidence } from "./typing/engine";
 import { getTheme, sanitizeColors, THEMES, DEFAULT_THEME, type ThemeColors } from "./themes";
 
 export const FONTS = [
+  { id: "jetbrains_mono", label: "JetBrains Mono" },
   { id: "roboto_mono", label: "Roboto Mono" },
   { id: "inter", label: "Inter" },
-  { id: "jetbrains_mono", label: "JetBrains Mono" },
   { id: "fira_code", label: "Fira Code" },
   { id: "source_code_pro", label: "Source Code Pro" },
   { id: "ibm_plex_mono", label: "IBM Plex Mono" },
@@ -64,14 +64,16 @@ export interface Settings {
   showKeyTips: boolean;
   /** caret glow, word flash, combo counter, result animations, confetti */
   effects: boolean;
-  /** home dashboard: level bar, live stat cards and daily widgets */
+  /** daily widgets under the test */
   dashboard: boolean;
+  /** on-screen keyboard under the test (hidden on phones) */
+  keyboard: boolean;
   /** settings schema version (see sanitizeSettings) */
   v: number;
 }
 
-/** v2: the default theme changed from "graphite" to "claude"; v3: from "claude" to "speedtyper" */
-export const SETTINGS_VERSION = 3;
+/** v4: new look; older saved settings keep how the test behaves but take the new appearance once */
+export const SETTINGS_VERSION = 4;
 
 export const DEFAULT_SETTINGS: Settings = {
   mode: "time",
@@ -84,12 +86,12 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: DEFAULT_THEME,
   customTheme: null,
   useCustomTheme: false,
-  fontFamily: "roboto_mono",
-  fontSize: 1.5,
+  fontFamily: "jetbrains_mono",
+  fontSize: 2,
   caretStyle: "line",
   smoothCaret: true,
-  liveWpm: false,
-  liveAcc: false,
+  liveWpm: true,
+  liveAcc: true,
   timerStyle: "text",
   tapeMode: false,
   sound: "off",
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showKeyTips: true,
   effects: true,
   dashboard: true,
+  keyboard: true,
   v: SETTINGS_VERSION,
 };
 
@@ -113,10 +116,12 @@ const num = (v: unknown, min: number, max: number, d: number) =>
 
 /** Validate untrusted settings (localStorage, cookie, DB, request body). */
 export function sanitizeSettings(input: unknown): Settings {
-  const s = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  let s = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const d = DEFAULT_SETTINGS;
-  // settings saved by an older version still carry that version's default theme: move them to the new one once
-  const legacyDefault = s.v !== SETTINGS_VERSION && (s.theme === undefined || s.theme === "graphite" || (s.v === 2 && s.theme === "claude"));
+  if (s.v !== SETTINGS_VERSION) {
+    const { theme: _t, customTheme: _c, useCustomTheme: _u, fontFamily: _f, fontSize: _z, liveWpm: _w, liveAcc: _a, ...behaviour } = s;
+    s = behaviour;
+  }
   return {
     mode: oneOf(s.mode, MODES, d.mode),
     time: num(s.time, 1, 3600, d.time),
@@ -125,7 +130,7 @@ export function sanitizeSettings(input: unknown): Settings {
     punctuation: bool(s.punctuation, d.punctuation),
     numbers: bool(s.numbers, d.numbers),
     language: isLanguage(s.language) ? s.language : d.language,
-    theme: !legacyDefault && THEMES.some((x) => x.id === s.theme) ? (s.theme as string) : d.theme,
+    theme: THEMES.some((x) => x.id === s.theme) ? (s.theme as string) : d.theme,
     customTheme: sanitizeColors(s.customTheme),
     useCustomTheme: bool(s.useCustomTheme, d.useCustomTheme),
     fontFamily: oneOf(s.fontFamily, FONTS.map((f) => f.id), d.fontFamily),
@@ -147,6 +152,7 @@ export function sanitizeSettings(input: unknown): Settings {
     showKeyTips: bool(s.showKeyTips, d.showKeyTips),
     effects: bool(s.effects, d.effects),
     dashboard: bool(s.dashboard, d.dashboard),
+    keyboard: bool(s.keyboard, d.keyboard),
     v: SETTINGS_VERSION,
   };
 }

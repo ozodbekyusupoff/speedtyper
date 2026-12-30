@@ -5,6 +5,7 @@ import { periodDayRange, periodKey, periodStart, type Metric, type Period } from
 
 export interface LbRow {
   rank: number;
+  resultId: string;
   userId: string;
   username: string;
   level: number;
@@ -59,6 +60,11 @@ export function invalidateSpeed(mode2: string, language: string) {
   for (const k of cache.keys()) if (k.startsWith("spd:") && k.includes(tag)) cache.delete(k);
 }
 
+/** Drop every cached board (after moderation). */
+export function clearBoards() {
+  cache.clear();
+}
+
 export interface Paged<T> {
   rows: T[];
   page: number;
@@ -84,6 +90,7 @@ export interface SpeedBoard {
 }
 
 interface SpeedRaw {
+  id: string;
   user_id: string;
   username: string;
   level: number;
@@ -107,7 +114,7 @@ function speedAll(b: SpeedBoard): Promise<LbRow[]> {
   return cached(`spd:${periodKey(b.period)}:${b.metric}:${b.time}:${b.language}:`, async () => {
     const rows = await prisma.$queryRaw<SpeedRaw[]>`
       WITH q AS (
-        SELECT r.user_id, r.wpm, r.raw, r.acc, r.consistency, r.created_at AS at,
+        SELECT r.id, r.user_id, r.wpm, r.raw, r.acc, r.consistency, r.created_at AS at,
                CASE WHEN r.duration > 0 THEN r.char_correct * 60.0 / r.duration ELSE 0 END AS cpm
         FROM results r
         WHERE r.mode = 'time' AND r.mode2 = ${b.time} AND r.language = ${b.language}
@@ -125,6 +132,7 @@ function speedAll(b: SpeedBoard): Promise<LbRow[]> {
       LIMIT ${RANK_CAP}`;
     return rows.map((r, i) => ({
       rank: i + 1,
+      resultId: r.id,
       userId: r.user_id,
       username: r.username,
       level: r.level,

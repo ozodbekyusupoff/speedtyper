@@ -17,7 +17,7 @@ import {
   type Settings,
 } from "@/lib/settings";
 import { COLOR_KEYS, getTheme, pickColors, THEMES, type ThemeColors } from "@/lib/themes";
-import { LANGUAGES } from "@/lib/typing/words";
+import { GROUPS, LANGUAGES, type LanguageId } from "@/lib/typing/words";
 import { LANG_COOKIE, UI_LANGS, UI_LANG_LABELS, type DictKey } from "@/lib/i18n";
 import { writeCookie } from "@/lib/client/api";
 import { playKey } from "@/lib/client/sound";
@@ -73,7 +73,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
         </span>
         <span className="first-letter:uppercase">{title}</span>
       </h2>
-      <div className={`card divide-y divide-line ${id === "danger" ? "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--error)_35%,transparent)]" : ""}`}>{children}</div>
+      <div className="card divide-y divide-line">{children}</div>
     </section>
   );
 }
@@ -148,11 +148,17 @@ export function SettingsPanel() {
           ))}
         </Row>
         <Row title={t("settings.testLanguage")} desc={t("settings.testLanguageDesc")}>
-          {LANGUAGES.map((l) => (
-            <Opt key={l.id} active={s.language === l.id} onClick={() => update({ language: l.id })}>
-              {l.label}
-            </Opt>
-          ))}
+          <select className="input" value={s.language} aria-label={t("settings.testLanguage")} onChange={(e) => update({ language: e.target.value as LanguageId })}>
+            {GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.id === "code" ? t("topic.code") : g.label}>
+                {LANGUAGES.filter((l) => l.group === g.id).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </Row>
         <Row title={t("settings.quickRestart")} desc={t("settings.quickRestartDesc")}>
           {QUICK_RESTART.map((q) => (
@@ -241,6 +247,9 @@ export function SettingsPanel() {
         <Row title={t("settings.dashboard")} desc={t("settings.dashboardDesc")}>
           {onOff("dashboard")}
         </Row>
+        <Row title={t("settings.keyboard")} desc={t("settings.keyboardDesc")}>
+          {onOff("keyboard")}
+        </Row>
         <Row title={t("settings.effects")} desc={t("settings.effectsDesc")}>
           {onOff("effects")}
         </Row>
@@ -296,7 +305,7 @@ export function SettingsPanel() {
                   onBlur={() => previewTheme(null)}
                   onClick={() => update({ theme: th.id, useCustomTheme: false })}
                   className="group flex flex-col gap-2.5 rounded-xl p-3 text-left text-sm transition-transform hover:-translate-y-0.5"
-                  style={{ background: th.bg, color: th.text, boxShadow: active ? `0 0 0 2px ${th.main}, 0 8px 24px -10px ${th.main}` : `0 0 0 1px color-mix(in srgb, ${th.text} 12%, transparent)` }}
+                  style={{ background: th.bg, color: th.text, boxShadow: `0 0 0 2px ${active ? "var(--main)" : th.subAlt}` }}
                 >
                   <span className="flex w-full items-center gap-1.5 font-mono text-[0.8rem] leading-none">
                     <span style={{ color: th.text }}>type</span>
@@ -339,7 +348,7 @@ export function SettingsPanel() {
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
               {COLOR_KEYS.map((k) => (
-                <label key={k} className="card flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <label key={k} className="flex items-center justify-between gap-3 rounded-xl bg-sub-alt px-3 py-2 text-sm">
                   <span className="truncate text-sub">{t(`color.${k}` as DictKey)}</span>
                   <input
                     type="color"

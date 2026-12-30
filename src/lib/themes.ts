@@ -17,59 +17,45 @@ export interface Theme extends ThemeColors {
   light: boolean;
 }
 
-type Palette = [bg: string, main: string, caret: string, sub: string, subAlt: string, text: string, error: string, errorExtra: string];
+/**
+ * Every theme is one hue in four steps (page, panel, muted, text) plus an accent and an error colour.
+ * tests/themes.test.ts keeps all of them readable.
+ */
+type Tones = [bg: string, panel: string, muted: string, text: string, accent: string, error: string];
 
-function t(id: string, name: string, light: boolean, p: Palette): Theme {
-  const [bg, main, caret, sub, subAlt, text, error, errorExtra] = p;
-  return { id, name, light, bg, main, caret, sub, subAlt, text, error, errorExtra, colorfulError: error, colorfulErrorExtra: errorExtra };
+function t(id: string, name: string, tones: Tones, light = false): Theme {
+  const [bg, subAlt, sub, text, main, error] = tones;
+  return { id, name, light, bg, main, caret: main, sub, subAlt, text, error, errorExtra: error, colorfulError: error, colorfulErrorExtra: error };
 }
 
 export const THEMES: readonly Theme[] = [
-  // night ember: warm charcoal + sunset orange (default)
-  t("speedtyper", "night ember", false, ["#14110f", "#f2794b", "#f2794b", "#7c7069", "#211b18", "#efe6de", "#f05d5e", "#a33a3c"]),
-  // warm paper + terracotta (default), and its dark counterpart
-  t("claude", "claude", true, ["#faf9f5", "#c96442", "#c96442", "#a19f96", "#f0eee6", "#1f1e1d", "#b53333", "#7f2626"]),
-  t("claude-dark", "claude dark", false, ["#262624", "#d97757", "#d97757", "#7d7b73", "#30302e", "#ece9e1", "#e5676b", "#9c4044"]),
-  t("graphite", "graphite", false, ["#323437", "#e2b714", "#e2b714", "#646669", "#2c2e31", "#d1d0c5", "#ca4754", "#7e2a33"]),
-  t("midnight", "midnight ink", false, ["#0f1117", "#7aa2f7", "#7aa2f7", "#3b4261", "#161922", "#c0caf5", "#f7768e", "#a74155"]),
-  t("fjord", "fjord", false, ["#2e3440", "#88c0d0", "#d8dee9", "#5d6779", "#272c36", "#eceff4", "#bf616a", "#8e434a"]),
-  t("forest", "forest floor", false, ["#1e2721", "#8fbf6a", "#8fbf6a", "#566b5a", "#19211c", "#d6e2d0", "#e0685c", "#9c4238"]),
-  t("ember", "ember", false, ["#1f1a17", "#f28c38", "#f28c38", "#6d5d52", "#2a231f", "#eadbc8", "#e5484d", "#9b2f33"]),
-  t("lavender", "lavender haze", false, ["#221f2e", "#c4a7e7", "#c4a7e7", "#625b7c", "#1c1a26", "#e0def4", "#eb6f92", "#a44a66"]),
-  t("ocean", "deep ocean", false, ["#0b1d2a", "#3fc1c9", "#3fc1c9", "#3e6076", "#0f2535", "#cfe8ef", "#ff6b6b", "#b04545"]),
-  t("phosphor", "phosphor", false, ["#000000", "#15ff00", "#15ff00", "#0f6b0a", "#031203", "#d1ffcd", "#da3333", "#791717"]),
-  t("neon", "neon city", false, ["#120b1f", "#ff2a6d", "#05d9e8", "#634685", "#1a1130", "#d6f7fa", "#ff5a5a", "#a83a3a"]),
-  t("espresso", "espresso", false, ["#2b211c", "#c89f6d", "#c89f6d", "#766151", "#241b17", "#e8dccb", "#d45d5d", "#8f3c3c"]),
-  t("slate", "slate", false, ["#1e293b", "#38bdf8", "#38bdf8", "#52627a", "#172033", "#e2e8f0", "#f87171", "#b04a4a"]),
-  t("duskrose", "dusk rose", false, ["#232136", "#ea9a97", "#ea9a97", "#6e6a86", "#1d1b2d", "#e0def4", "#eb6f92", "#a44a66"]),
-  t("amber", "amber crt", false, ["#1a1300", "#ffb000", "#ffb000", "#806010", "#231a02", "#ffcc66", "#ff5555", "#a33636"]),
-  t("olive", "olive grove", false, ["#2f3326", "#c3c86b", "#c3c86b", "#6d7256", "#282c20", "#e3e5cf", "#d9674e", "#984633"]),
-  t("vapor", "vapor", false, ["#2a1e3f", "#7df9ff", "#7df9ff", "#75649a", "#231935", "#f5d0fe", "#ff6b8b", "#b0475e"]),
-  t("chalk", "chalkboard", false, ["#263238", "#f4f1de", "#f4f1de", "#66838f", "#1f292e", "#cfd8dc", "#ff8a80", "#b35f58"]),
-  t("carbon", "carbon", false, ["#111111", "#eeeeee", "#eeeeee", "#5a5a5a", "#1a1a1a", "#bbbbbb", "#ff4d4d", "#a33232"]),
-  t("sunset", "sunset strip", false, ["#2d1b2e", "#ff9e64", "#ff9e64", "#7f5f7d", "#261727", "#f6d6c9", "#ff5f7e", "#b03f56"]),
-  t("royal", "royal night", false, ["#14163a", "#f2c14e", "#f2c14e", "#50558f", "#101231", "#dfe1ff", "#ff5d73", "#b33d4f"]),
-  t("aurora", "aurora", false, ["#0d1b1e", "#7ee8a1", "#b48cff", "#3f6a66", "#0a1618", "#d7f5ec", "#ff6f7d", "#b24a55"]),
-  t("paper", "paper", true, ["#f5f3ee", "#b3811d", "#b3811d", "#a39e94", "#ebe8e1", "#2d2a26", "#d14343", "#9a2f2f"]),
-  t("arctic", "arctic", true, ["#eceff4", "#5e81ac", "#5e81ac", "#949fb2", "#e1e5ec", "#2e3440", "#bf616a", "#8e434a"]),
-  t("sakura", "sakura", true, ["#fbeff1", "#d9657f", "#d9657f", "#c49aa3", "#f5e2e6", "#5a3d44", "#c0392b", "#8c2a1f"]),
-  t("desert", "desert sand", true, ["#efe3cf", "#c0632f", "#c0632f", "#ab9677", "#e6d7bf", "#4a3b2a", "#b8322a", "#86241e"]),
-  t("mint", "mint", true, ["#eaf6f0", "#2f9e75", "#2f9e75", "#8db3a3", "#dcefe6", "#1f3a30", "#d9534f", "#9e3a37"]),
-  t("sunlit", "sunlit", true, ["#fdf6e3", "#b58900", "#b58900", "#93a1a1", "#eee8d5", "#586e75", "#dc322f", "#9e2422"]),
-  t("bubblegum", "bubblegum", true, ["#ffe8f3", "#ff5fa2", "#ff5fa2", "#d596b4", "#fbd9ea", "#6b2d4f", "#e02f2f", "#a32121"]),
-  t("snowfield", "snowfield", true, ["#ffffff", "#3b82f6", "#3b82f6", "#a3a3a3", "#f1f1f1", "#262626", "#e11d48", "#9f1239"]),
-  t("matcha", "matcha", true, ["#e8ecd9", "#6c8f3a", "#6c8f3a", "#9ea685", "#dde3c9", "#3a4228", "#c0442e", "#8a2f1f"]),
-  t("lilac", "lilac", true, ["#f3effa", "#7c5cc4", "#7c5cc4", "#aa9fc2", "#e9e2f5", "#352b4a", "#d0445c", "#962f41"]),
+  t("registon", "Registon", ["#13263d", "#21395a", "#7c97bb", "#f3e6c4", "#ffd27a", "#ff8a5c"]),
+  t("chorsu", "Chorsu", ["#0c3134", "#174a4d", "#69aaa6", "#d9f7ec", "#8ff0d6", "#ff9b73"]),
+  t("choyxona", "Choyxona", ["#2b3320", "#414c31", "#99a878", "#eef3cd", "#d8ec8b", "#ff9a6b"]),
+  t("somon", "Somon", ["#4a412c", "#655a3f", "#bdae86", "#fff3cf", "#ffdf8c", "#ffa27a"]),
+  t("anor", "Anor", ["#34101a", "#54202d", "#bb7480", "#ffdcd6", "#ff8f8f", "#ffc857"]),
+  t("olcha", "Olcha", ["#2d0f2a", "#4a1f45", "#b272a8", "#ffd9f3", "#ff8fd8", "#ffb45e"]),
+  t("tandir", "Tandir", ["#24130e", "#42241a", "#b06f52", "#ffd9c2", "#ff9a5a", "#ff6b6b"]),
+  t("ziravor", "Ziravor", ["#3f1c07", "#602f10", "#c78750", "#ffe0b8", "#ffb35c", "#ff8a7a"]),
+  t("mis", "Mis", ["#33211a", "#50352a", "#b48a76", "#f8dfd2", "#f0a983", "#ff7f6b"]),
+  t("qovun", "Qovun", ["#3a3004", "#59490c", "#b89f3f", "#fff2b0", "#ffe14d", "#ff9466"]),
+  t("kahrabo", "Kahrabo", ["#1b1204", "#36250a", "#a97a2a", "#ffd98a", "#ffbe3d", "#ff7a59"]),
+  t("archa", "Archa", ["#0e251b", "#1b3f30", "#66a087", "#d6f7e3", "#86e8b4", "#ff9f7a"]),
+  t("fosfor", "Fosfor", ["#051007", "#10280f", "#4d9c49", "#c4ffb8", "#7dff6a", "#ff7d6b"]),
+  t("orol", "Orol", ["#252c35", "#394450", "#8d9bad", "#e7edf4", "#a9d3f5", "#ff9a8a"]),
+  t("chimyon", "Chimyon", ["#1d2b3a", "#2e4257", "#83a0ba", "#e6f2fb", "#9be0ff", "#ffa28a"]),
+  t("binafsha", "Binafsha", ["#241a38", "#3b2c59", "#9a86c4", "#ebe0ff", "#c5a6ff", "#ff9a8f"]),
+  t("tun", "Yarim tun", ["#0c0d1a", "#1b1d33", "#7478a8", "#dcdefa", "#9ba4ff", "#ff8b8b"]),
+  t("komir", "Ko‘mir", ["#141414", "#272727", "#858585", "#f1f1f1", "#ffffff", "#ff7a6b"]),
+  t("paxta", "Paxta", ["#f5f1e6", "#e6dfcc", "#857a5f", "#3a3323", "#8a5a12", "#c0351f"], true),
+  t("bodom", "Bodom guli", ["#fbecef", "#f3d5db", "#a06a78", "#4b2430", "#b3305c", "#b8360f"], true),
+  t("yalpiz", "Yalpiz", ["#e5f3ea", "#cbe5d5", "#5d8570", "#173b2a", "#11734a", "#c23a22"], true),
+  t("osmon", "Osmon", ["#e6f0f9", "#cbdff0", "#5f7f9c", "#16324b", "#14609e", "#c23a2b"], true),
+  t("shaftoli", "Shaftoli", ["#ffeadb", "#fbd3ba", "#a06c4c", "#4d2814", "#b04a12", "#b3202f"], true),
+  t("qum", "Qizilqum", ["#ead9b8", "#dbc598", "#7c6639", "#3c2c10", "#7a4a00", "#ad2a16"], true),
 ];
 
-export const DEFAULT_THEME = "speedtyper";
-/** Light/dark counterpart used by the header toggle. */
-export const THEME_PAIRS: Record<string, string> = { speedtyper: "claude", claude: "speedtyper", "claude-dark": "claude", paper: "graphite", graphite: "paper" };
-
-export function toggledTheme(id: string): string {
-  if (THEME_PAIRS[id]) return THEME_PAIRS[id];
-  return getTheme(id).light ? "speedtyper" : "claude";
-}
+export const DEFAULT_THEME = "registon";
 
 export function getTheme(id: string | undefined | null): Theme {
   return THEMES.find((x) => x.id === id) ?? THEMES[0];

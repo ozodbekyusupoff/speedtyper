@@ -10,7 +10,8 @@ import { readJson } from "@/server/body";
 export async function POST(req: NextRequest) {
   if (!csrfOk(req)) return csrfError();
   const ip = reqIp(req);
-  const wait = limiter("register-ip", 10, 60 * 60_000).hit(ip);
+  // a whole class registers from one school address
+  const wait = limiter("register-ip", 60, 60 * 60_000).hit(ip);
   if (wait) return json({ error: "rate", retryAfter: wait }, 429, { "retry-after": String(wait) });
 
   const body = (await readJson(req)) as { username?: unknown; email?: unknown; password?: unknown } | undefined;

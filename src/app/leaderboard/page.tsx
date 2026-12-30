@@ -4,7 +4,8 @@ import { getRequestContext } from "@/server/context";
 import { overall, overallRank, raceBoard, speed, speedRank, weekly, weeklyRank, type LbRow, type Paged, type RaceLbRow, type XpLbRow } from "@/server/leaderboard";
 import { isMetric, isPeriod, PERIODS, type Metric, type Period } from "@/lib/periods";
 import { BOARD_LANGS, BOARD_TIMES } from "@/lib/anticheat";
-import { languageInfo } from "@/lib/typing/words";
+import { GROUPS, languageInfo } from "@/lib/typing/words";
+import { AdminButton } from "@/components/admin/AdminButton";
 import { fmt, fmtInt, formatDate } from "@/lib/format";
 import { BoltIcon, ChevronLeftIcon, ChevronRightIcon, CrownIcon, FlagIcon } from "@/components/ui/icons";
 import { LevelBadge, TierChip } from "@/components/xp/Badges";
@@ -28,14 +29,6 @@ function Tab({ href, active, children }: { href: string; active: boolean; childr
       scroll={false}
       aria-current={active ? "page" : undefined}
     >
-      {children}
-    </Link>
-  );
-}
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link href={href} scroll={false} aria-current={active ? "page" : undefined} className="pill">
       {children}
     </Link>
   );
@@ -85,7 +78,6 @@ function Podium({ items, meId }: { items: PodiumItem[]; meId?: string }) {
             key={it.userId}
             href={`/u/${it.username}`}
             className={`lift card group relative flex flex-col items-center gap-2 overflow-hidden px-2 text-center sm:px-4 ${place === 1 ? "pt-6 pb-5" : "pt-4 pb-4"} ${it.userId === meId ? "ring-2 ring-main/60" : ""}`}
-            style={{ backgroundImage: `radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, ${color} ${place === 1 ? 16 : 10}%, transparent), transparent 70%)` }}
           >
             <span className="flex items-center gap-1.5 text-xs font-semibold" style={{ color }}>
               <CrownIcon size={place === 1 ? 20 : 16} />
@@ -93,7 +85,7 @@ function Podium({ items, meId }: { items: PodiumItem[]; meId?: string }) {
             </span>
             <span
               className={`grid place-items-center rounded-full bg-bg font-semibold text-text ${place === 1 ? "h-16 w-16 text-xl" : "h-12 w-12 text-base"}`}
-              style={{ boxShadow: `0 0 0 2px ${color}, 0 0 18px color-mix(in srgb, ${color} 30%, transparent)` }}
+              style={{ boxShadow: `0 0 0 2px ${color}` }}
               aria-hidden="true"
             >
               {it.username.slice(0, 2).toUpperCase()}
@@ -160,15 +152,15 @@ function Empty({ text, cta }: { text: string; cta: string }) {
 
 function Filter({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="eyebrow">{label}</span>
+    <div className="flex min-w-0 flex-col gap-1.5" role="group" aria-label={label}>
+      <span className="eyebrow hidden sm:block">{label}</span>
       {children}
     </div>
   );
 }
 
-const PERIOD_KEY: Record<Period, DictKey> = { day: "lb.today", month: "lb.month", year: "lb.year", all: "lb.allTime" };
-const PERIOD_NOTE: Record<Period, DictKey> = { day: "lb.dayNote", month: "lb.monthNote", year: "lb.yearNote", all: "lb.allNote" };
+const PERIOD_KEY: Record<Period, DictKey> = { day: "lb.today", week: "lb.week", month: "lb.month", all: "lb.allTime" };
+const PERIOD_NOTE: Record<Period, DictKey> = { day: "lb.dayNote", week: "lb.weekNote", month: "lb.monthNote", all: "lb.allNote" };
 
 export default async function LeaderboardPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -180,7 +172,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const period: Period = isPeriod(sp.period) ? sp.period : rawType === "daily" ? "day" : "all";
   const metric: Metric = isMetric(sp.metric) ? sp.metric : "wpm";
   const time = BOARD_TIMES.includes(sp.time as never) ? (sp.time as string) : "60";
-  const lang = BOARD_LANGS.includes(sp.lang as never) ? (sp.lang as string) : "english";
+  const lang = BOARD_LANGS.includes(sp.lang as string) ? (sp.lang as string) : "english";
   const page = Math.max(1, Math.min(20, Number(sp.page) || 1));
 
   const q = (p: Record<string, string>) => {
@@ -221,11 +213,15 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const note =
     type === "xp" ? (xpScope === "week" ? t("lb.weeklyNote") : t("lb.overallNote")) : type === "race" ? `${t(PERIOD_NOTE[period])} ${t("lb.racesNote")}` : t(PERIOD_NOTE[period]);
   const showPodium = page === 1;
+  const isAdmin = !!user?.isAdmin;
+  /** the podium already shows the top 3; an admin needs their rows too */
+  const listed = <T,>(rows: T[]) => (showPodium && !isAdmin ? rows.slice(3) : rows);
+  const group = languageInfo(lang).group;
+  const boardsOf = (g: string) => BOARD_LANGS.filter((l) => languageInfo(l).group === g);
 
   return (
     <div className="mx-auto w-full py-8">
       <div className="mb-7">
-        <div className="eyebrow mb-2">SpeedTyper</div>
         <h1 className="text-4xl text-text">{t("lb.title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-sub">{note}</p>
       </div>
@@ -247,22 +243,22 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         </div>
 
         {type === "xp" ? (
-          <div className="flex flex-wrap gap-2">
-            <Chip href={q({ xp: "all" })} active={xpScope === "all"}>
+          <div className="seg self-start">
+            <Tab href={q({ xp: "all" })} active={xpScope === "all"}>
               {t("lb.overall")}
-            </Chip>
-            <Chip href={q({ xp: "week" })} active={xpScope === "week"}>
+            </Tab>
+            <Tab href={q({ xp: "week" })} active={xpScope === "week"}>
               {t("lb.weekly")}
-            </Chip>
+            </Tab>
           </div>
         ) : (
-          <div className="card flex flex-wrap items-end gap-x-6 gap-y-4 px-4 py-3.5">
+          <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 sm:gap-x-8 sm:gap-y-4">
             <Filter label={t("lb.period")}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="seg">
                 {PERIODS.map((p) => (
-                  <Chip key={p} href={q({ period: p })} active={period === p}>
+                  <Tab key={p} href={q({ period: p })} active={period === p}>
                     {t(PERIOD_KEY[p])}
-                  </Chip>
+                  </Tab>
                 ))}
               </div>
             </Filter>
@@ -289,9 +285,18 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 </Filter>
                 <Filter label={t("table.language")}>
                   <div className="seg">
-                    {BOARD_LANGS.map((l) => (
+                    {GROUPS.map((g) => (
+                      <Tab key={g.id} href={q({ lang: boardsOf(g.id)[0] })} active={group === g.id}>
+                        {g.id === "code" ? t("topic.code") : g.label}
+                      </Tab>
+                    ))}
+                  </div>
+                </Filter>
+                <Filter label={t("lb.topic")}>
+                  <div className="seg">
+                    {boardsOf(group).map((l) => (
                       <Tab key={l} href={q({ lang: l })} active={lang === l}>
-                        {languageInfo(l).label}
+                        {languageInfo(l).topic ?? t("topic.everyday")}
                       </Tab>
                     ))}
                   </div>
@@ -313,7 +318,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 items={xpData.rows.slice(0, 3).map((r) => ({ userId: r.userId, username: r.username, level: r.level, value: fmtInt(r.xp), unit: "XP", sub: tierName(r.level) }))}
               />
             ) : null}
-            {(showPodium ? xpData.rows.slice(3) : xpData.rows).length > 0 ? (
+            {listed(xpData.rows).length > 0 ? (
               <div className="card overflow-x-auto px-2 py-1">
                 <table className="table">
                   <thead>
@@ -326,7 +331,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                     </tr>
                   </thead>
                   <tbody>
-                    {(showPodium ? xpData.rows.slice(3) : xpData.rows).map((r) => (
+                    {listed(xpData.rows).map((r) => (
                       <tr key={r.userId} className={user?.id === r.userId ? "text-main" : ""}>
                         <td>
                           <Rank rank={r.rank} />
@@ -368,7 +373,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 }))}
               />
             ) : null}
-            {(showPodium ? wpmData.rows.slice(3) : wpmData.rows).length > 0 ? (
+            {listed(wpmData.rows).length > 0 ? (
               <div className="card overflow-x-auto px-2 py-1">
                 <table className="table">
                   <thead>
@@ -381,10 +386,11 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                       <th className="num hidden sm:table-cell">{t("table.raw")}</th>
                       <th className="num hidden md:table-cell">{t("table.tests")}</th>
                       <th className="num hidden sm:table-cell">{t("table.date")}</th>
+                      {isAdmin ? <th /> : null}
                     </tr>
                   </thead>
                   <tbody>
-                    {(showPodium ? wpmData.rows.slice(3) : wpmData.rows).map((r) => (
+                    {listed(wpmData.rows).map((r) => (
                       <tr key={r.userId} className={user?.id === r.userId ? "text-main" : ""}>
                         <td>
                           <Rank rank={r.rank} />
@@ -398,6 +404,11 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                         <td className="num hidden sm:table-cell">{fmt(r.raw, 1)}</td>
                         <td className="num hidden text-sub md:table-cell">{r.tests}</td>
                         <td className="num hidden whitespace-nowrap text-sub sm:table-cell">{formatDate(r.date, months)}</td>
+                        {isAdmin ? (
+                          <td className="num">
+                            <AdminButton action="hide" id={r.resultId} name={`${r.username} ${fmt(r.wpm, 1)} wpm`} />
+                          </td>
+                        ) : null}
                       </tr>
                     ))}
                   </tbody>

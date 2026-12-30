@@ -29,6 +29,8 @@ model User {
   streakBest     Int       @default(0) @map("streak_best")
   lastActiveDay  Int?      @map("last_active_day")
   banned         Boolean   @default(false)
+  /// may hide results and ban users (src/app/api/admin)
+  isAdmin        Boolean   @default(false) @map("is_admin")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 

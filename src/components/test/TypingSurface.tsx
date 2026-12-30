@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useReducer } from "react";
 import type { TypingEngine } from "@/lib/typing/engine";
 import type { Settings } from "@/lib/settings";
 import { playKey } from "@/lib/client/sound";
@@ -49,7 +49,7 @@ const Word = memo(function Word({ word, input, active, blind, index }: WordProps
   }
   const err = !active && !blind && typed !== word;
   return (
-    <div className={`word${err ? " err" : ""}${blind ? " blind" : ""}`} data-i={index}>
+    <div className={`word${active ? " now" : ""}${err ? " err" : ""}${blind ? " blind" : ""}`} data-i={index}>
       {letters}
     </div>
   );
@@ -243,6 +243,18 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
     }
   };
 
+  // centred lines move when the width or the font changes: measure the caret again
+  const [, remeasure] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const ro = new ResizeObserver(remeasure);
+    if (wordsRef.current) ro.observe(wordsRef.current);
+    document.fonts.addEventListener("loadingdone", remeasure);
+    return () => {
+      ro.disconnect();
+      document.fonts.removeEventListener("loadingdone", remeasure);
+    };
+  }, []);
+
   // --- layout: hide completed lines, position caret, tape mode ---
   // Runs after every render on purpose (measurements depend on the DOM); the
   // setFirstIndex call converges after one extra render.
@@ -266,7 +278,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
     const active = wordsEl.querySelector<HTMLElement>(`[data-i="${engine.index}"]`);
     if (!active) return;
     const em = parseFloat(getComputedStyle(wordsEl).fontSize) || 24;
-    const lineH = em * 1.5;
+    const lineH = em * 1.7; // .word: 1em + 2 × 0.35em
     const tape = settings.tapeMode;
 
     if (!tape && active.offsetTop >= lineH * 2 - 2) {
@@ -460,7 +472,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
           {t("test.capsLock")}
         </div>
       ) : null}
-      <div ref={clipRef} className="words-clip" style={settings.tapeMode ? { height: "1.5em" } : undefined}>
+      <div ref={clipRef} className="words-clip" style={settings.tapeMode ? { height: "1.7em" } : undefined}>
         <div ref={wordsRef} className={`words${settings.tapeMode ? " tape" : ""}${showBlur ? " blurred" : ""}${effects ? " fx" : ""}`} style={{ position: "relative" }}>
           {items}
           {effects
@@ -480,7 +492,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
             className={caretCls}
             aria-hidden="true"
             style={{
-              transform: "translate(-0.04em, 0.175em)",
+              transform: "translate(-0.04em, 0.275em)",
               display: settings.caretStyle === "off" || showBlur || engine.finished ? "none" : undefined,
             }}
           />
