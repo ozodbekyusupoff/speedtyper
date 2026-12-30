@@ -7,6 +7,7 @@ import { syncAchievements } from "@/server/xp";
 import { Heatmap } from "@/components/profile/Heatmap";
 import { HistoryChart } from "@/components/profile/HistoryChart";
 import { LogoutButton } from "@/components/profile/LogoutButton";
+import { AdminButton } from "@/components/admin/AdminButton";
 import { fmt, fmtInt, formatDate, formatDateTime, formatDuration, formatDurationShort } from "@/lib/format";
 import { languageInfo } from "@/lib/typing/words";
 import { ChevronLeftIcon, ChevronRightIcon, CrownIcon, GearIcon } from "@/components/ui/icons";
@@ -45,7 +46,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
   const { username } = await params;
   const sp = await searchParams;
   const { t, dict, user: me } = await getRequestContext();
-  const profile = await getProfile(decodeURIComponent(username));
+  const profile = await getProfile(decodeURIComponent(username), me?.isAdmin);
   if (!profile) notFound();
   const page = Math.max(1, Math.min(1000, Number(sp.page) || 1));
   const months = dict["months.short"];
@@ -90,7 +91,6 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
       <div className="card overflow-hidden">
         <div
           className="grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center"
-          style={{ backgroundImage: `radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, ${tier.color} 9%, transparent), transparent 60%)` }}
         >
           <div className="flex items-center gap-5">
             <div className="relative shrink-0">
@@ -136,6 +136,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
                     <GearIcon size={15} /> {t("nav.settings")}
                   </Link>
                   <LogoutButton />
+                </div>
+              ) : null}
+              {me?.isAdmin && !profile.isAdmin ? (
+                <div className="mt-3 flex items-center gap-2 text-xs text-error">
+                  {profile.banned ? t("admin.banned") : null}
+                  <AdminButton action={profile.banned ? "unban" : "ban"} id={profile.id} name={profile.username} />
                 </div>
               ) : null}
             </div>
@@ -189,7 +195,6 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               >
                 <span
                   className={`grid h-11 w-11 place-items-center rounded-full ${at ? "bg-main text-bg" : "bg-bg text-sub"}`}
-                  style={at ? { boxShadow: "0 0 16px color-mix(in srgb, var(--main) 35%, transparent)" } : undefined}
                 >
                   <AchievementIcon icon={a.icon} size={20} />
                 </span>
@@ -324,6 +329,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
                   <th>{t("table.mode")}</th>
                   <th>{t("table.info")}</th>
                   <th className="num">{t("table.date")}</th>
+                  {me?.isAdmin ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -344,6 +350,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
                       {r.numbers ? " #" : ""}
                     </td>
                     <td className="num whitespace-nowrap text-sub">{formatDateTime(r.createdAt, months)}</td>
+                    {me?.isAdmin ? (
+                      <td className="num">{r.flagged ? null : <AdminButton action="hide" id={r.id} name={`${fmt(r.wpm, 1)} wpm`} />}</td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

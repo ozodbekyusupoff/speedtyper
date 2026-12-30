@@ -1,4 +1,4 @@
-import { isLanguage, type LanguageId } from "./typing/words";
+import { isLanguage, LANGUAGE_IDS, type LanguageId } from "./typing/words";
 import { round2 } from "./typing/stats";
 import type { TestMode } from "./typing/engine";
 
@@ -169,10 +169,10 @@ export function validateResult(input: unknown): ValidationResult {
 export function boardFor(r: Pick<ResultPayload, "mode" | "mode2" | "language" | "punctuation" | "numbers">): string | null {
   if (r.mode !== "time" || r.punctuation || r.numbers) return null;
   if (!(BOARD_TIMES as readonly string[]).includes(r.mode2)) return null;
-  const lang = r.language === "english_1k" ? null : r.language;
-  if (!lang) return null;
-  return `time_${r.mode2}_${lang}`;
+  if (!BOARD_LANGS.includes(r.language)) return null;
+  return `time_${r.mode2}_${r.language}`;
 }
 
-export const BOARD_LANGS = ["english", "uzbek", "russian"] as const;
+/** every text pack has its own board, except the harder 1k list */
+export const BOARD_LANGS: readonly string[] = LANGUAGE_IDS.filter((id) => id !== "english_1k");
 export const BOARD_TIMES = ["15", "30", "60", "120"] as const;

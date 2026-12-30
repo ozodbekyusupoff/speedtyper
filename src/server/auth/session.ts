@@ -33,6 +33,7 @@ export interface SessionUser {
   username: string;
   email: string | null;
   createdAt: Date;
+  isAdmin: boolean;
 }
 
 export async function createSession(userId: string, userAgent: string | null, ip: string | null): Promise<string> {
@@ -66,7 +67,7 @@ export async function resolveSession(token: string | undefined | null, rotate = 
   const id = sessionId(token);
   const s = await prisma.session.findUnique({
     where: { id },
-    include: { user: { select: { id: true, username: true, email: true, createdAt: true, banned: true } } },
+    include: { user: { select: { id: true, username: true, email: true, createdAt: true, banned: true, isAdmin: true } } },
   });
   if (!s || s.user.banned) return null;
   const now = Date.now();
@@ -74,7 +75,7 @@ export async function resolveSession(token: string | undefined | null, rotate = 
     await prisma.session.delete({ where: { id } }).catch(() => undefined);
     return null;
   }
-  const user: SessionUser = { id: s.user.id, username: s.user.username, email: s.user.email, createdAt: s.user.createdAt };
+  const user: SessionUser = { id: s.user.id, username: s.user.username, email: s.user.email, createdAt: s.user.createdAt, isAdmin: s.user.isAdmin };
   if (rotate && now - s.rotatedAt.getTime() > ROTATE_MS) {
     const fresh = newToken();
     const freshId = sessionId(fresh);

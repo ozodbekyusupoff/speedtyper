@@ -1,5 +1,6 @@
 "use client";
 
+import type { PanelId } from "@/components/layout/Panels";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   activeColors,
@@ -30,9 +31,11 @@ interface AppCtx {
   replace: (s: Settings) => void;
   previewTheme: (c: ThemeColors | null) => void;
   paletteOpen: boolean;
-  openPalette: (query?: string) => void;
+  /** which header panel is open (topics, themes, sound) */
+  panel: PanelId | null;
+  setPanel: (p: PanelId | null) => void;
+  openPalette: () => void;
   closePalette: () => void;
-  paletteQuery: string;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -75,7 +78,6 @@ export function AppProvider({
   const [settings, setSettings] = useState<Settings>(initialSettings);
   const [progress, setProgress] = useState<UserProgress | null>(initialProgress);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteQuery, setPaletteQuery] = useState("");
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -134,8 +136,8 @@ export function AppProvider({
 
   const previewTheme = useCallback((c: ThemeColors | null) => applyToDocument(settingsRef.current, c), []);
 
-  const openPalette = useCallback((q = "") => {
-    setPaletteQuery(q);
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const openPalette = useCallback(() => {
     setPaletteOpen(true);
   }, []);
   const closePalette = useCallback(() => {
@@ -144,8 +146,8 @@ export function AppProvider({
   }, []);
 
   const value = useMemo(
-    () => ({ user, progress, setProgress, settings, update, replace, previewTheme, paletteOpen, openPalette, closePalette, paletteQuery }),
-    [user, progress, settings, update, replace, previewTheme, paletteOpen, openPalette, closePalette, paletteQuery],
+    () => ({ user, progress, setProgress, settings, update, replace, previewTheme, panel, setPanel, paletteOpen, openPalette, closePalette }),
+    [user, progress, settings, update, replace, previewTheme, panel, setPanel, paletteOpen, openPalette, closePalette],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

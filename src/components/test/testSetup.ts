@@ -5,6 +5,7 @@ import {
   languageInfo,
   pickQuote,
   splitQuote,
+  takesExtras,
   type LanguageId,
   type Quote,
   type QuoteLength,
@@ -43,6 +44,12 @@ export function testSignature(s: Pick<Settings, "mode" | "time" | "words" | "quo
 
 export const TIME_BATCH = 100;
 
+/** The punctuation and number switches as they apply to this test. */
+function extrasOf(s: Settings) {
+  const on = (s.mode === "time" || s.mode === "words") && takesExtras(s.language);
+  return { punctuation: on && s.punctuation, numbers: on && s.numbers };
+}
+
 /** Words for a new test. Returns null when the list for the language is not loaded yet. */
 export function buildTestWords(
   s: Settings,
@@ -51,8 +58,7 @@ export function buildTestWords(
   customText: string,
   prevQuoteId?: number,
 ): { words: string[]; quote: QuoteMeta | null } | null {
-  const punct = s.punctuation && (s.mode === "time" || s.mode === "words");
-  const nums = s.numbers && (s.mode === "time" || s.mode === "words");
+  const { punctuation: punct, numbers: nums } = extrasOf(s);
   switch (s.mode) {
     case "time":
       if (!list) return null;
@@ -84,8 +90,7 @@ export function makeSpec(id: number, s: Settings, words: string[], quote: QuoteM
     mode: practice ? "custom" : s.mode,
     mode2: practice ? "custom" : mode2Of(s),
     language: s.language,
-    punctuation: s.punctuation && (s.mode === "time" || s.mode === "words") && !practice,
-    numbers: s.numbers && (s.mode === "time" || s.mode === "words") && !practice,
+    ...(practice ? { punctuation: false, numbers: false } : extrasOf(s)),
     words,
     quote,
     practice,

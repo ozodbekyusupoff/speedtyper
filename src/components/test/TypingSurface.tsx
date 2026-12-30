@@ -49,7 +49,7 @@ const Word = memo(function Word({ word, input, active, blind, index }: WordProps
   }
   const err = !active && !blind && typed !== word;
   return (
-    <div className={`word${err ? " err" : ""}${blind ? " blind" : ""}`} data-i={index}>
+    <div className={`word${active ? " now" : ""}${err ? " err" : ""}${blind ? " blind" : ""}`} data-i={index}>
       {letters}
     </div>
   );
@@ -266,7 +266,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
     const active = wordsEl.querySelector<HTMLElement>(`[data-i="${engine.index}"]`);
     if (!active) return;
     const em = parseFloat(getComputedStyle(wordsEl).fontSize) || 24;
-    const lineH = em * 1.5;
+    const lineH = em * 1.7; // .word: 1em + 2 × 0.35em
     const tape = settings.tapeMode;
 
     if (!tape && active.offsetTop >= lineH * 2 - 2) {
@@ -385,8 +385,12 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
   useEffect(() => {
     const ro = new ResizeObserver(() => rerender());
     if (clipRef.current) ro.observe(clipRef.current);
-    void document.fonts?.ready.then(() => rerender());
-    return () => ro.disconnect();
+    document.fonts.addEventListener("loadingdone", rerender);
+    void document.fonts.ready.then(() => rerender());
+    return () => {
+      ro.disconnect();
+      document.fonts.removeEventListener("loadingdone", rerender);
+    };
   }, [rerender]);
 
   const words = engine.words;
@@ -460,7 +464,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
           {t("test.capsLock")}
         </div>
       ) : null}
-      <div ref={clipRef} className="words-clip" style={settings.tapeMode ? { height: "1.5em" } : undefined}>
+      <div ref={clipRef} className="words-clip" style={settings.tapeMode ? { height: "1.7em" } : undefined}>
         <div ref={wordsRef} className={`words${settings.tapeMode ? " tape" : ""}${showBlur ? " blurred" : ""}${effects ? " fx" : ""}`} style={{ position: "relative" }}>
           {items}
           {effects
@@ -480,7 +484,7 @@ export function TypingSurface({ engine, settings, disabled, autoFocus = true, on
             className={caretCls}
             aria-hidden="true"
             style={{
-              transform: "translate(-0.04em, 0.175em)",
+              transform: "translate(-0.04em, 0.275em)",
               display: settings.caretStyle === "off" || showBlur || engine.finished ? "none" : undefined,
             }}
           />

@@ -155,3 +155,27 @@ describe("TypingEngine", () => {
     expect(r.wordsTyped).toBe(2);
   });
 });
+
+describe("running totals", () => {
+  // every keystroke must leave the live counts equal to a full recount
+  const recount = (e: TypingEngine) => countChars(e.words, [...e.inputs, e.current], true);
+  it("match a full recount after typos, extras, skipped letters and backspaces", () => {
+    const words = ["olma", "kitob", "daftar", "non", "maktab", "suv"];
+    const e = new TypingEngine(words, { mode: "words", freedom: true });
+    let x = 7;
+    const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    for (let i = 1; i < 3000 && !e.finished; i++) {
+      const r = rnd();
+      if (r < 0.3) e.backspace(i * 10, r < 0.05);
+      else if (r < 0.45 && e.index < words.length - 1) e.space(i * 10);
+      else if (e.current.length < e.target.length - 1 || e.index < words.length - 1) e.insert(r < 0.85 ? (e.target[e.current.length] ?? "x") : "z", i * 10);
+      expect(e.counts(true)).toEqual(recount(e));
+    }
+  });
+  it("match after a race is resumed", () => {
+    const e = new TypingEngine(["bir", "ikki", "uch"], { mode: "words" });
+    e.skipTo(2);
+    expect(e.counts(true)).toEqual(recount(e));
+    expect(e.counts(true).correctWordChars).toBe(7);
+  });
+});
